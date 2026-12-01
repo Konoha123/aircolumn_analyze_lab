@@ -22,6 +22,8 @@ class SourceOut(BaseModel):
     station_id: str | None
     station_name: str | None
     src: str | None
+    lat: float | None
+    lon: float | None
     nominal_time_utc: str | None
     launch_time_utc: str
 

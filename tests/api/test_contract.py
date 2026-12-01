@@ -73,8 +73,9 @@ def test_upload_analyze_full_contract(client: TestClient) -> None:
     response = client.post("/api/analyze", files={"file": ("2026113000-45004.csv", CSV_45004, "text/csv")}, data={"wind_unit": "kt", "format": "svg"})
     assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
     body = response.json()
-    assert body["schema_version"] == "1.0"
+    assert body["schema_version"] == "1.1"
     assert body["source"]["kind"] == "upload" and body["source"]["station_id"] == "45004" and body["source"]["nominal_time_utc"] == "2026-11-30T00:00:00Z"
+    assert body["source"]["lat"] == 22.3119 and body["source"]["lon"] == 114.1728
     assert body["parcels"]["sb"]["cape"]["value"] == pytest.approx(0.0)
     assert body["wind"]["bulk_shear_6km"]["magnitude"]["unit"] == "m/s"
     assert body["options"]["virtual_correction"] is True
@@ -153,6 +154,7 @@ def test_online_sounding(client: TestClient) -> None:
     body = response.json()
     assert body["source"] == {
         "kind": "wyoming", "station_id": "45004", "station_name": "KOWLOON (45004-0)", "src": "BUFR",
+        "lat": 22.3119, "lon": 114.1728,
         "nominal_time_utc": "2026-11-30T00:00:00Z", "launch_time_utc": "2026-11-29T23:20:11Z",
     }
     assert client.get(body["figures"][1]["url"]).status_code == 200

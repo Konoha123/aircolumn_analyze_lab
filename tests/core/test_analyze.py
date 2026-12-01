@@ -35,6 +35,8 @@ def test_to_dict_structure(sounding_48839) -> None:
     assert data["source"]["kind"] == "upload" and data["source"]["station_id"] == "48839"
     assert data["source"]["launch_time_utc"] == "2026-11-29T23:46:00Z"
     assert data["source"]["nominal_time_utc"] == "2026-11-30T00:00:00Z"
+    assert data["source"]["lat"] == 20.1294 and data["source"]["lon"] == 107.7226
+    assert list(data["source"]) == ["kind", "station_id", "station_name", "src", "lat", "lon", "nominal_time_utc", "launch_time_utc"]
     assert data["ground"] == {"elev_m": 7.0, "source": "igra_v2", "note": data["ground"]["note"]}
     assert data["ground"]["note"] is not None
     assert data["profile_stats"] == {
@@ -169,3 +171,13 @@ def test_options_validation_and_effect(sounding_48839) -> None:
     assert plain["parcels"]["sb"]["cape"]["value"] == pytest.approx(398.8, abs=2.0)
     to400 = json_view(analyze(sounding_48839, AnalysisOptions(pwat_top_hpa=400.0)))
     assert to400["indices"]["pwat"]["value"] < plain["indices"]["pwat"]["value"]
+
+
+def test_source_coordinates_station_first_then_csv_first_level(sounding_48839) -> None:
+    assert json_view(analyze(sounding_48839))["source"]["lat"] == 20.1294
+    no_station = replace(sounding_48839, station_lat=None, station_lon=None)
+    source = json_view(analyze(no_station))["source"]
+    assert source["lat"] == 20.13 and source["lon"] == 107.72
+    blank = replace(no_station, lat=np.full(len(no_station), np.nan), lon=np.full(len(no_station), np.nan))
+    source = json_view(analyze(blank))["source"]
+    assert source["lat"] is None and source["lon"] is None and SCHEMA_VERSION == "1.1"

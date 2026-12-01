@@ -76,6 +76,8 @@ def source_out(source: SourceInfo) -> SourceOut:
         station_id=source.station_id,
         station_name=source.station_name,
         src=source.src,
+        lat=source.lat,
+        lon=source.lon,
         nominal_time_utc=None if nominal is None else iso_utc(nominal),
         launch_time_utc=iso_utc(source.launch_time_utc),
     )

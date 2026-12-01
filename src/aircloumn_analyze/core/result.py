@@ -15,7 +15,7 @@ from aircloumn_analyze.core.options import AnalysisOptions
 
 JSONValue = Union[None, bool, int, float, str, list["JSONValue"], dict[str, "JSONValue"]]
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.1"
 STATUS_OK = "ok"
 STATUS_UNAVAILABLE = "unavailable"
 STATUS_NOT_APPLICABLE = "not_applicable"
@@ -59,10 +59,14 @@ def iso_utc(value: dt.datetime) -> str:
 
 @dataclass(frozen=True)
 class SourceInfo:
+    """数据来源与站点元数据；`lat` / `lon` 为站点坐标（站表优先、CSV 首行兜底，DEC-42），未知为 None（schema 1.1，DEC-45）。"""
+
     kind: SourceKind
     station_id: str | None
     station_name: str | None
     src: SrcType | None
+    lat: float | None
+    lon: float | None
     nominal_time_utc: dt.datetime | None
     launch_time_utc: dt.datetime
 

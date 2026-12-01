@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
+
 from aircloumn_analyze.core import parcels as parcels_mod
 from aircloumn_analyze.core import thermo_indices, wind as wind_mod, winter
 from aircloumn_analyze.core.model import Sounding, Warning
@@ -41,14 +43,7 @@ def analyze(sounding: Sounding, options: AnalysisOptions | None = None) -> Analy
     ml = parcels_mod.lift_parcel(sounding, parcels_mod.mixed_parcel(sounding, opts.ml_depth_hpa), opts, warnings)
     mu = parcels_mod.lift_parcel(sounding, parcels_mod.most_unstable_parcel(sounding, opts.mu_depth_hpa), opts, warnings)
     return AnalysisResult(
-        source=SourceInfo(
-            kind=sounding.source_kind,
-            station_id=sounding.station_id,
-            station_name=sounding.station_name,
-            src=sounding.src,
-            nominal_time_utc=sounding.nominal_time_utc,
-            launch_time_utc=sounding.launch_time_utc,
-        ),
+        source=_source(sounding),
         ground=GroundInfo(elev_m=sounding.ground.elev_m, source=sounding.ground.source, note=sounding.ground.note),
         profile_stats=ProfileStats(
             n_levels=len(sounding),
@@ -64,6 +59,25 @@ def analyze(sounding: Sounding, options: AnalysisOptions | None = None) -> Analy
         options=opts,
         warnings=tuple(warnings),
     )
+
+
+def _source(sounding: Sounding) -> SourceInfo:
+    """03 第 5 节：站点坐标取 Sounding.station_lat/lon，缺失时以清洗后首行经纬度兜底（DEC-42）。"""
+    return SourceInfo(
+        kind=sounding.source_kind,
+        station_id=sounding.station_id,
+        station_name=sounding.station_name,
+        src=sounding.src,
+        lat=sounding.station_lat if sounding.station_lat is not None else _first_level(sounding.lat),
+        lon=sounding.station_lon if sounding.station_lon is not None else _first_level(sounding.lon),
+        nominal_time_utc=sounding.nominal_time_utc,
+        launch_time_utc=sounding.launch_time_utc,
+    )
+
+
+def _first_level(values: np.ndarray) -> float | None:
+    value = float(values[0]) if values.size else math.nan
+    return value if math.isfinite(value) else None
 
 
 def _value(value: float | None, unit: str) -> Value:
