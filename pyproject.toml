@@ -12,6 +12,7 @@ dependencies = [
     "numpy>=2.5",
     "metpy>=1.7",
     "pint>=0.26",
+    "matplotlib>=3.11",
 ]
 
 [project.optional-dependencies]
@@ -39,6 +40,10 @@ addopts = "--import-mode=importlib -m 'not network' -ra"
 markers = [
     "network: 需要真实网络访问（默认 deselect）",
     "visual: 视觉回归对比",
+]
+filterwarnings = [
+    "ignore:The interval_contains function was deprecated:matplotlib.MatplotlibDeprecationWarning",
+    "ignore:Saturation mixing ratio is undefined:UserWarning",
 ]
 
 [tool.ruff]

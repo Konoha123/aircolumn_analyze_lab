@@ -13,6 +13,10 @@ from aircloumn_analyze.core import model
 from aircloumn_analyze.io import load_sounding
 from aircloumn_analyze.io.wyoming_csv import parse_wyoming_csv
 
+def pytest_addoption(parser) -> None:
+    parser.addoption("--regenerate-baselines", action="store_true", default=False, help="重新生成视觉回归基线（需人工目检后提交）")
+
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SAMPLE_DIR = REPO_ROOT / "docs" / "example_csv"
 STATIONS_PATH = REPO_ROOT / "stations_meta" / "noaa_igra_v2" / "igra2-station-list.txt"
