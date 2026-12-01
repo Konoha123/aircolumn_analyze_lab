@@ -98,7 +98,7 @@ python -m aircloumn_analyze fetch list-stations [--datetime "<YYYY-MM-DD HH:00:0
 
 行为：按 AGENTS.md 第 11 节的礼仪请求（可识别 `User-Agent`、缓存、503 指数退避、总次数 ≤ 4）；`--src` 为 `UNKNOWN` 时 `src` 由 CSV 粒度推断（DEC-47：时间戳逐秒变化 → BUFR，时间戳恒定 → FM35），显式指定时取指定值，**不再请求站点列表**（DEC-48；在线分析只有 1 次上游请求）；`--analyze` 时在内存中直接分析（不重新读取文件），`source.kind = wyoming`，站名/坐标按 01 第 2.2 节的离线优先级解析，产物写入 `--out-dir`。上游返回 400/404（无该站该时次数据）→ 退出 3 并原样给出 Wyoming 的说明；503 重试耗尽、超时、连接失败 → 退出 3；返回内容不是 CSV → 退出 3。
 
-刷新 Wyoming 站点快照（开发工具，不属于子命令）：`$PY scripts/capture_wyoming_stations.py --datetime "<YYYY-MM-DD HH:00:00>" --out stations_meta/wyoming/wyoming-stations.json`（规划中，R2/M2；1 次请求，须用户授权网络访问），随后按 01 第 4.5 节回填登记并提交。
+刷新 Wyoming 站点快照（开发工具，不属于子命令）：`$PY scripts/capture_wyoming_stations.py --datetime "<YYYY-MM-DD HH:00:00>" --out stations_meta/wyoming/wyoming-stations.json`（R2/M2 创建；1 次请求，须用户授权网络访问），随后按 01 第 4.5 节回填登记并提交。
 
 ---
 

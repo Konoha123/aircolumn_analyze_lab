@@ -120,7 +120,7 @@
   }
   ```
 
-  `added` = 实时有、快照无；`missing` = 快照有、实时无（可能缺报，不等于撤站）；`changed` = 站名、纬度、经度任一不同（`src` 不计入）。各列表按 `station_id` 升序。
+  `added` = 实时有、快照无；`missing` = 快照有、实时无（可能缺报，不等于撤站）；`changed` = 站名、纬度、经度任一不同（`src` 不计入）。各列表按 `station_id` 升序；重复站号取首次出现，`snapshot_count` / `live_count` / `station_count` 均按唯一站号计（01 §4.5）。
 - 错误：`404 snapshot_not_found`、`422 invalid_datetime`、`502`、`503`、`504`。
 
 `GET /api/stations/snapshot/live?datetime=YYYY-MM-DD HH:00:00`

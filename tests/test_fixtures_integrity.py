@@ -18,6 +18,7 @@ EXPECTED_SHA256 = {
     "stations_meta/noaa_igra_v2/igra2-list-format.txt": "96c0573250fd3657f245d185c89526e387a94e35241baca11082e103b6d2463c",
     "stations_meta/noaa_igra_v2/igra2-country-list.txt": "7d4a90b1eda1f7d602b201c06b4dbd9d6a424676b46d9a5f3dd31df9245ad261",
     "stations_meta/noaa_igra_v2/status.txt": "e6f96f267dc01c9a2ed9de153c95f9aa2ad47b5e6d7d3a916747e939bf1d729b",
+    "stations_meta/wyoming/wyoming-stations.json": "d98a8f5056df24a3ff53a0feb133f2981565fc42159bcbe68ab7346609c9beac",
 }
 
 
