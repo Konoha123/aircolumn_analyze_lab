@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 文档性质 | 规范（M7 实现前必须存在；M7 定稿时去掉本文中的“草案”字样并登记 08） |
+| 文档性质 | 规范（`analyze` 已于 R0/M7 实现并定稿；`fetch` / `list-stations` 于 R0/M8 实现） |
 | 适用 | `src/aircloumn_analyze/cli/`（规划中，R0 的 M7–M8） |
 | 上游 | `docs/specs/02-产品与图表规范.md`（选项与文件命名）；`docs/specs/03-架构与接口规范.md`（调用链与错误模型） |
 | 关联决策 | DEC-07、DEC-10 |
@@ -11,9 +11,10 @@
 
 ## 1. 入口与总体约定
 
-- 入口：`python -m aircloumn_analyze <子命令> [选项]`；M7 同时注册控制台脚本 `aircloumn-analyze`。
+- 入口：`python -m aircloumn_analyze <子命令> [选项]`；控制台脚本 `aircloumn-analyze`（安装在环境 `aircloumn-analyze-env` 的 `bin/` 下，未加入 shell PATH 时需用完整路径或 `conda run`）。
 - 全局选项：`--version`（打印 `__version__`，退出 0）、`--help`、`--log-level {debug,info,warning,error}`（默认 `warning`，日志写 **stderr**）。
-- 结果（摘要或 JSON）写 **stdout**；日志、警告写 **stderr**。非 TTY 下不输出颜色。
+- 结果（摘要或 JSON）写 **stdout**；日志、警告（`[warn] <code>: <message>`）与产物清单（`输出：<路径>`）写 **stderr**。非 TTY 下不输出颜色。
+- 未给出子命令视为用法错误（退出码 2）；`--help` / `--version` 退出 0。两条已知的第三方告警（DEC-30）在运行时被抑制，其余告警照常输出到 stderr。
 - 帮助与消息语言：中文（随 `--lang` 切换为英文）。
 - 退出码：
 
@@ -57,14 +58,14 @@ python -m aircloumn_analyze analyze <csv> [选项]
 | `--no-virtual-correction` | 关 | 关闭虚温订正 |
 | `--ml-depth` / `--mu-depth` | 100 / 300 | 气块深度（hPa） |
 | `--pwat-top` | 资料顶层 | PWAT 上限（hPa） |
-| `--storm-motion {bunkers_rm,bunkers_lm,corfidi_up,corfidi_down,U,V}` | `bunkers_rm` | SRH/SRW 用的风暴运动；`U,V` 为用户向量（m/s） |
+| `--storm-motion {bunkers_rm,bunkers_lm,corfidi_up,corfidi_down,U,V}` | `bunkers_rm` | SRH/SRW 用的风暴运动；`U,V` 为用户向量（m/s，如 `1.5,-2.5`）；取值非法时退出 2 |
 
 行为：
 
 1. 读取并解析 CSV（01），构造 `Sounding`；失败 → 退出 2，stderr 打印 `DataValidationError` 消息与行号。
 2. `analyze()` → `AnalysisResult`；所有 warning 以 `[warn] <code>: <message>` 写 stderr。
 3. 写文件：`<out>/<站号>_<YYYYMMDDHH>_<figure_id>.<ext>` 与 `<out>/<站号>_<YYYYMMDDHH>_indices.json`（02 第 5 节）；站号/时次无法解析时用 `unknown` 与首行时间整点。
-4. stdout 打印摘要表（分组、指标名、值 + 单位、状态为 `—` 者留空）；`--json-stdout` 时改为打印 JSON。
+4. stdout 打印摘要表（列为 分组 | 指标 | 值 | 单位 | 状态；涵盖 SB/ML/MU 的 CAPE/CIN/LCL/LI、稳定度与湿度指数、深层剪切、SRH、有效剪切、临界角；`unavailable`/`not_applicable` 的值显示 `—` 并在状态列标出）；`--json-stdout` 时改为打印 JSON（JSON 中数值一律 SI，`--wind-unit` 等显示选项不影响 JSON）。
 5. 退出 0。
 
 示例：
@@ -72,6 +73,7 @@ python -m aircloumn_analyze analyze <csv> [选项]
 ```bash
 $PY -m aircloumn_analyze analyze docs/example_csv/2026113000-48839.csv --out outputs/smoke --wind-unit kt
 $PY -m aircloumn_analyze analyze - --json-stdout < docs/example_csv/2026113000-45004.csv
+$PY -m aircloumn_analyze analyze docs/example_csv/2026113000-45004.csv --figure skewt --format pdf --no-json
 ```
 
 ---

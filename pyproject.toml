@@ -15,6 +15,9 @@ dependencies = [
     "matplotlib>=3.11",
 ]
 
+[project.scripts]
+aircloumn-analyze = "aircloumn_analyze.cli.main:main"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=9",

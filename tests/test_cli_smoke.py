@@ -29,7 +29,11 @@ def test_help_flag() -> None:
     assert "--version" in result.stdout
 
 
-def test_main_returns_zero() -> None:
+def test_main_without_command_is_usage_error() -> None:
+    """05 第 1 节：未给出子命令视为用法错误（退出码 2）。"""
     from aircloumn_analyze.__main__ import main
+    from aircloumn_analyze.cli.main import main as cli_main
 
-    assert main([]) == 0
+    assert cli_main([]) == 2
+    assert cli_main(["analyze", "--help"]) == 0
+    assert main is cli_main

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import warnings
 from typing import Callable
 
 import matplotlib
@@ -13,6 +14,9 @@ import matplotlib.figure  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 
 plt.ioff()
+
+warnings.filterwarnings("ignore", message="The interval_contains function was deprecated", category=matplotlib.MatplotlibDeprecationWarning)
+warnings.filterwarnings("ignore", message="Saturation mixing ratio is undefined", category=UserWarning)
 
 from aircloumn_analyze.core.model import Sounding  # noqa: E402
 from aircloumn_analyze.core.result import FIGURE_IDS, AnalysisResult  # noqa: E402
