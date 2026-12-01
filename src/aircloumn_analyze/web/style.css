@@ -72,6 +72,14 @@ main {
 }
 
 .hint { color: var(--muted); font-size: 0.85rem; margin: 0; width: 100%; }
+button.link { border: none; background: none; color: var(--primary); padding: 0; font: inherit; cursor: pointer; }
+button.link:disabled { opacity: 0.6; cursor: wait; }
+.snapshot-check { width: 100%; font-size: 0.85rem; color: var(--muted); }
+.snapshot-check p { margin: 0.2rem 0; }
+.snapshot-check details { margin: 0.2rem 0; }
+.snapshot-check summary { cursor: pointer; }
+.snapshot-check ul { max-height: 10rem; overflow-y: auto; margin: 0.2rem 0; padding-left: 1.2rem; }
+.snapshot-check a { color: var(--primary); }
 
 .actions { display: flex; align-items: center; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap; }
 button.primary, button.secondary {

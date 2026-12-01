@@ -46,7 +46,8 @@
             <option value="FM35">FM35（规定层+特征层）</option>
           </select>
         </label>
-        <p class="hint" id="stations-hint">输入时次后加载该时次可用站点列表。</p>
+        <p class="hint" id="stations-hint"><span id="stations-hint-text">正在加载站点表快照…</span> <button type="button" id="check-snapshot" class="link">检查更新</button></p>
+        <div id="snapshot-check" class="snapshot-check hidden" aria-live="polite"></div>
         <button type="submit" class="primary">拉取并分析</button>
       </form>
 

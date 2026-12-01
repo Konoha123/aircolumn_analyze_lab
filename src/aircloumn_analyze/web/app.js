@@ -15,7 +15,9 @@
     datetime: byId("datetime"),
     station: byId("station"),
     stationList: byId("station-list"),
-    stationsHint: byId("stations-hint"),
+    stationsHintText: byId("stations-hint-text"),
+    checkSnapshot: byId("check-snapshot"),
+    snapshotCheck: byId("snapshot-check"),
     status: byId("status"),
     errorBox: byId("error-box"),
     resultCard: byId("result-card"),
@@ -29,6 +31,7 @@
   };
   const optionsBox = document.querySelector(".options");
   let lastResult = null;
+  let lastSrcAuto = false;
 
   function readOptions() {
     const out = {};
@@ -113,23 +116,95 @@
     setStatus(busy ? "处理中…" : "");
   }
 
-  async function loadStations() {
-    const datetime = els.datetime.value.trim();
-    if (!datetime) return;
+  function formatStamp(text) {
+    return text ? `${text.slice(0, 10)} ${text.slice(11, 16)}` : "—";
+  }
+
+  async function loadSnapshot() {
     els.stationList.innerHTML = "";
-    els.stationsHint.textContent = "正在加载站点列表…";
+    els.stationsHintText.textContent = "正在加载站点表快照…";
     try {
-      const query = new URLSearchParams({ datetime });
-      const stations = await requestJSON(`/api/stations?${query}`);
-      for (const station of stations) {
+      const snapshot = await requestJSON("/api/stations/snapshot");
+      let listed = 0;
+      for (const station of snapshot.stations) {
+        if (!/^\d{5}$/.test(station.station_id)) continue;
         const option = document.createElement("option");
         option.value = station.station_id;
-        option.label = `${station.name}（${station.src}）`;
+        option.label = station.name;
         els.stationList.append(option);
+        listed += 1;
       }
-      els.stationsHint.textContent = `该时次共 ${stations.length} 个站点，输入站号时可在下拉中选择。`;
+      els.stationsHintText.textContent = `站点表快照 ${formatStamp(snapshot.snapshot_datetime)} · ${snapshot.station_count} 站（离线，输入站号时可在下拉中选择）`;
     } catch (err) {
-      els.stationsHint.textContent = `站点列表加载失败：${err.message}`;
+      els.stationsHintText.textContent = `站点表快照不可用：${err.message}`;
+    }
+  }
+
+  function stationLine(station) {
+    return `${station.station_id} ${station.name}（${station.lat.toFixed(4)}, ${station.lon.toFixed(4)}）`;
+  }
+
+  function renderSnapshotCheck(check, datetime) {
+    els.snapshotCheck.innerHTML = "";
+    const summary = document.createElement("p");
+    const total = check.added.length + check.missing.length + check.changed.length;
+    summary.textContent = total
+      ? `快照 ${formatStamp(check.snapshot_datetime)}（${check.snapshot_count} 站）→ 实时 ${formatStamp(check.live_datetime)}（${check.live_count} 站）：新增 ${check.added.length} · 本次未见 ${check.missing.length} · 变更 ${check.changed.length}`
+      : `已是最新：快照 ${formatStamp(check.snapshot_datetime)}（${check.snapshot_count} 站）与实时列表 ${formatStamp(check.live_datetime)} 一致。`;
+    els.snapshotCheck.append(summary);
+    const groups = [
+      ["新增（实时列表有、快照没有）", check.added.map(stationLine)],
+      ["本次未见（快照有、实时列表无；可能缺报，不等于撤站）", check.missing.map(stationLine)],
+      ["变更（站名或经纬度不同；src 不计入）", check.changed.map((c) => `${c.station_id}：${c.snapshot.name}（${c.snapshot.lat.toFixed(4)}, ${c.snapshot.lon.toFixed(4)}） → ${c.live.name}（${c.live.lat.toFixed(4)}, ${c.live.lon.toFixed(4)}）`)],
+    ];
+    for (const [title, lines] of groups) {
+      if (!lines.length) continue;
+      const details = document.createElement("details");
+      const caption = document.createElement("summary");
+      caption.textContent = `${title} ${lines.length}`;
+      const list = document.createElement("ul");
+      for (const line of lines) {
+        const li = document.createElement("li");
+        li.textContent = line;
+        list.append(li);
+      }
+      details.append(caption, list);
+      els.snapshotCheck.append(details);
+    }
+    const footer = document.createElement("p");
+    const query = new URLSearchParams({ datetime });
+    const link = document.createElement("a");
+    link.href = `/api/stations/snapshot/live?${query}`;
+    link.setAttribute("download", "wyoming-stations.json");
+    link.textContent = "下载实时列表 JSON";
+    footer.append(link, document.createTextNode("；刷新方式：覆盖 stations_meta/wyoming/wyoming-stations.json 后按 01 §4.5 重新登记 sha256。本页只报告差异，不会自动写回。"));
+    els.snapshotCheck.append(footer);
+    els.snapshotCheck.classList.remove("hidden");
+  }
+
+  async function checkSnapshot() {
+    const datetime = els.datetime.value.trim();
+    els.snapshotCheck.innerHTML = "";
+    els.snapshotCheck.classList.remove("hidden");
+    if (!datetime) {
+      const notice = document.createElement("p");
+      notice.textContent = "请先填写时次（比对以该时次的实时列表为准）。";
+      els.snapshotCheck.append(notice);
+      return;
+    }
+    els.checkSnapshot.disabled = true;
+    const previous = els.checkSnapshot.textContent;
+    els.checkSnapshot.textContent = "检查中…";
+    try {
+      const query = new URLSearchParams({ datetime });
+      renderSnapshotCheck(await requestJSON(`/api/stations/snapshot/check?${query}`), datetime);
+    } catch (err) {
+      const notice = document.createElement("p");
+      notice.textContent = `检查失败：${err.message}`;
+      els.snapshotCheck.append(notice);
+    } finally {
+      els.checkSnapshot.disabled = false;
+      els.checkSnapshot.textContent = previous;
     }
   }
 
@@ -266,11 +341,28 @@
     return iso ? `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC` : "";
   }
 
+  function formatLatLon(lat, lon) {
+    if (lat === null || lat === undefined || lon === null || lon === undefined) return "";
+    return `${Math.abs(lat).toFixed(4)}°${lat >= 0 ? "N" : "S"} ${Math.abs(lon).toFixed(4)}°${lon >= 0 ? "E" : "W"}`;
+  }
+
   function render(result, display) {
     lastResult = result;
     els.resultTitle.textContent = `${result.source.station_id || "未知站点"} ${result.source.station_name || ""}`.trim();
-    const source = result.source.src ? `来源 ${result.source.src}` : "上传文件";
-    els.resultMeta.textContent = `施放 ${formatUtc(result.source.launch_time_utc)} · ${source} · ${result.profile_stats.n_levels} 层 · ${result.profile_stats.granularity === "highres" ? "高分辨率" : "规定层/特征层"} · 地面基准 ${result.ground.elev_m} m（${result.ground.source}）`;
+    const time = [];
+    if (result.source.nominal_time_utc) time.push(`名义 ${formatUtc(result.source.nominal_time_utc)}`);
+    time.push(`施放 ${formatUtc(result.source.launch_time_utc)}`);
+    const source = result.source.src ? `来源 ${result.source.src}${lastSrcAuto ? "（按粒度推断）" : ""}` : "上传文件";
+    els.resultMeta.textContent = [
+      ...time,
+      source,
+      formatLatLon(result.source.lat, result.source.lon),
+      `${result.profile_stats.n_levels} 层`,
+      result.profile_stats.granularity === "highres" ? "高分辨率" : "规定层/特征层",
+      `地面基准 ${result.ground.elev_m} m（${result.ground.source}）`,
+    ]
+      .filter(Boolean)
+      .join(" · ");
     els.warnings.innerHTML = "";
     for (const warning of result.warnings) {
       const li = document.createElement("li");
@@ -305,6 +397,7 @@
       const options = readOptions();
       const body = new FormData(els.uploadForm);
       for (const [key, value] of optionParams(options)) body.set(key, value);
+      lastSrcAuto = false;
       const result = await requestJSON("/api/analyze", { method: "POST", body });
       render(result, options);
       setStatus("完成");
@@ -328,6 +421,7 @@
       const params = optionParams(options);
       params.set("datetime", datetime);
       if (src !== "UNKNOWN") params.set("src", src);
+      lastSrcAuto = src === "UNKNOWN";
       const result = await requestJSON(`/api/soundings/${encodeURIComponent(station)}?${params}`);
       render(result, options);
       setStatus("完成");
@@ -359,7 +453,6 @@
     const now = new Date();
     const pad = (n) => String(n).padStart(2, "0");
     els.datetime.value = `${now.getUTCFullYear()}-${pad(now.getUTCMonth() + 1)}-${pad(now.getUTCDate())} 00:00:00`;
-    els.datetime.addEventListener("change", loadStations);
   }
 
   async function initVersion() {
@@ -376,7 +469,7 @@
     for (const panel of document.querySelectorAll(".panel")) panel.classList.toggle("active", panel.dataset.panel === name);
   }
 
-  async function applyDeepLink() {
+  function applyDeepLink() {
     const params = new URLSearchParams(window.location.search);
     const station = params.get("station");
     const datetime = params.get("datetime");
@@ -392,16 +485,17 @@
     els.station.value = station;
     if (params.has("src")) els.onlineForm.querySelector('[name="src"]').value = params.get("src");
     activateTab("online");
-    await loadStations();
     els.onlineForm.requestSubmit();
   }
 
   els.uploadForm.addEventListener("submit", analyzeUpload);
   els.onlineForm.addEventListener("submit", analyzeOnline);
   els.applyDisplay.addEventListener("click", refreshDisplay);
+  els.checkSnapshot.addEventListener("click", checkSnapshot);
   initTabs();
   initOptions();
   initDatetime();
   initVersion();
+  loadSnapshot();
   applyDeepLink();
 })();

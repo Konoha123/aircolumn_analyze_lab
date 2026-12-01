@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from aircloumn_analyze.api.app import create_app
 from aircloumn_analyze.api.static import WEB_DIR
 
-API_REFERENCES = ("/api/analyze", "/api/stations", "/api/soundings/", "/api/health")
+API_REFERENCES = ("/api/analyze", "/api/stations/snapshot/check", "/api/stations/snapshot/live", "/api/stations/snapshot", "/api/soundings/", "/api/health")
 
 
 class _IndexParser(HTMLParser):
