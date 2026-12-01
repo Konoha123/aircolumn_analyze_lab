@@ -18,7 +18,7 @@ docs/
 └── reference_values/         金标参考值（规划中，R0 的 M2 创建；只读）
 ```
 
-`stations_meta/` 位于仓库根目录（vendored 的 NOAA IGRAv2 站表原始文件，只读），其格式在 `specs/01` 中说明。
+`stations_meta/` 位于仓库根目录（vendored 的站表原始文件，只读：NOAA IGRAv2 站表 `noaa_igra_v2/`；Wyoming 站点快照 `wyoming/wyoming-stations.json`，规划中，R2/M2 采集），其格式在 `specs/01` 中说明。
 
 ## 2. 各类文档的用途与查阅时机
 
@@ -46,7 +46,7 @@ docs/
 - 规范：`specs/<两位编号>-<中文名称>.md`。编号已分配：01 数据格式、02 产品与图表、03 架构与接口、04 测试、05 CLI、06 API 契约、07 环境与依赖、08 里程碑规划与决策记录、09 术语表。新规范从 10 起，编号一经分配不再复用。
 - 参考资料：`references/<中文名称>.md`，研究产出；结论变化时追加新版本并标注旧结论“已过期”，不删除。
 - 轮次：`iterations/R<n>-<主题>.md`，规则见 `iterations/README.md`。
-- 数据：样本 `example_csv/<YYYYMMDDHH>-<站号>.csv`（HH 为 UTC 名义时次）；金标 `reference_values/<YYYYMMDDHH>-<站号>.<类型>`。
+- 数据：样本 `example_csv/<YYYYMMDDHH>-<站号>.csv`（HH 为 UTC 名义时次）；金标 `reference_values/<YYYYMMDDHH>-<站号>.<类型>`；Wyoming 站点快照 `../stations_meta/wyoming/wyoming-stations.json`（固定文件名，更新即覆盖并重新登记 sha256；规划中，R2/M2 采集）。
 - 文档以中文为主，专有名词首次出现附英文；术语以 `specs/09` 为准。
 
 ## 4. 如何新增文档

@@ -56,7 +56,7 @@
 | `docs/iterations/` | 迭代轮次状态（R0 起） | 每个任务完成时与任务同提交更新 |
 | `docs/example_csv/` | Wyoming CSV 样本，作测试夹具 | 只读；新增样本须经用户确认 |
 | `docs/reference_values/` | 金标参考值（R0 的 M2 采集） | 只读 |
-| `stations_meta/` | NOAA IGRAv2 站表原始文件（vendored） | 只读；更新须记录 sha256 |
+| `stations_meta/` | 站表原始文件（vendored）：NOAA IGRAv2 站表；Wyoming 站点快照 `wyoming/wyoming-stations.json`（R2/M2 起，DEC-48） | 只读；更新须记录 sha256 |
 | `src/aircloumn_analyze/` | 源码包（R0 创建） | 见 03 |
 | `tests/` | 测试与视觉基线（R0 创建） | 见 04 |
 | `outputs/` | 运行产物 | 不入库 |
