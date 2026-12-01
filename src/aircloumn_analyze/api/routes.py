@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Request, UploadFile
@@ -14,20 +15,31 @@ from aircloumn_analyze.api.errors import ApiError, health_body
 from aircloumn_analyze.api.options import MAX_UPLOAD_BYTES, parse_request_options
 from aircloumn_analyze.api.presenters import analyze_out
 from aircloumn_analyze.api.rendering import MEDIA_TYPES, AnalysisCache, render_bytes
-from aircloumn_analyze.api.schemas import AnalyzeOut, FigureOut, HealthOut, StationOut
+from aircloumn_analyze.api.schemas import (
+    AnalyzeOut,
+    FigureOut,
+    HealthOut,
+    SnapshotCheckOut,
+    StationBaseOut,
+    StationChangedOut,
+    StationOut,
+    StationSnapshotOut,
+)
 from aircloumn_analyze.core import model
 from aircloumn_analyze.core.analyze import analyze
 from aircloumn_analyze.core.model import Sounding
 from aircloumn_analyze.core.result import FIGURE_IDS, AnalysisResult
 from aircloumn_analyze.io import load_sounding
-from aircloumn_analyze.io.sources.wyoming import SrcType, StationEntry, WyomingClient
+from aircloumn_analyze.io.sources.wyoming import SrcType, StationEntry, WyomingClient, format_datetime
+from aircloumn_analyze.io.stations import WyomingSnapshot, load_wyoming_snapshot
 from aircloumn_analyze.io.wyoming_csv import parse_filename
 
 FIGURE_OVERRIDE_KEYS = ("lang", "wind_unit", "height_unit", "barb", "dpi", "parcel", "show_wetbulb", "show_frostpoint", "show_corfidi", "show_critical_angle")
 _SOURCE_TYPES: dict[str, SrcType] = {"UNKNOWN": "UNKNOWN", "BUFR": "BUFR", "FM35": "FM35"}
+_SNAPSHOT_MISSING = "Wyoming 站点快照缺失或不可读（stations_meta/wyoming/wyoming-stations.json）"
 
 
-def build_router(wyoming: WyomingClient, cache: AnalysisCache) -> APIRouter:
+def build_router(wyoming: WyomingClient, cache: AnalysisCache, snapshot_path: Path | str | None = None) -> APIRouter:
     router = APIRouter()
 
     def _payload(sounding: Sounding, result: AnalysisResult, fmt: str) -> AnalyzeOut:
@@ -80,6 +92,47 @@ def build_router(wyoming: WyomingClient, cache: AnalysisCache) -> APIRouter:
         when = _when(request.query_params)
         return [_station_out(entry) for entry in wyoming.list_stations(when)]
 
+    @router.get("/stations/snapshot", response_model=StationSnapshotOut, tags=["stations"])
+    async def stations_snapshot() -> StationSnapshotOut:
+        snapshot = _require_snapshot(snapshot_path)
+        by_id = snapshot.by_id()
+        return StationSnapshotOut(
+            snapshot_datetime=snapshot.datetime,
+            station_count=len(by_id),
+            stations=[_station_out(by_id[key]) for key in sorted(by_id)],
+        )
+
+    @router.get("/stations/snapshot/live", tags=["stations"])
+    async def stations_snapshot_live(request: Request) -> Response:
+        when = _when(request.query_params)
+        return Response(
+            content=wyoming.fetch_stations_json(when),
+            media_type="application/json",
+            headers={"Content-Disposition": 'attachment; filename="wyoming-stations.json"', "Cache-Control": "no-store"},
+        )
+
+    @router.get("/stations/snapshot/check", response_model=SnapshotCheckOut, tags=["stations"])
+    async def stations_snapshot_check(request: Request) -> SnapshotCheckOut:
+        when = _when(request.query_params)
+        snapshot = _require_snapshot(snapshot_path)
+        snap = snapshot.by_id()
+        live: dict[str, StationEntry] = {}
+        for entry in wyoming.list_stations(when):
+            live.setdefault(entry.station_id, entry)
+        return SnapshotCheckOut(
+            snapshot_datetime=snapshot.datetime,
+            live_datetime=format_datetime(when),
+            snapshot_count=len(snap),
+            live_count=len(live),
+            added=[_station_out(live[key]) for key in sorted(live) if key not in snap],
+            missing=[_station_out(snap[key]) for key in sorted(snap) if key not in live],
+            changed=[
+                StationChangedOut(station_id=key, snapshot=_base_out(snap[key]), live=_base_out(live[key]))
+                for key in sorted(snap)
+                if key in live and _station_changed(snap[key], live[key])
+            ],
+        )
+
     @router.get("/soundings/{station_id}", response_model=AnalyzeOut, tags=["analysis"])
     async def sounding_online(station_id: str, request: Request, response: Response) -> AnalyzeOut:
         response.headers["Cache-Control"] = "no-store"
@@ -115,6 +168,21 @@ def _mapping(form: Mapping[str, object]) -> dict[str, str]:
 
 def _station_out(entry: StationEntry) -> StationOut:
     return StationOut(station_id=entry.station_id, name=entry.name, lat=entry.lat, lon=entry.lon, src=entry.src)
+
+
+def _base_out(entry: StationEntry) -> StationBaseOut:
+    return StationBaseOut(name=entry.name, lat=entry.lat, lon=entry.lon)
+
+
+def _station_changed(snapshot: StationEntry, live: StationEntry) -> bool:
+    return snapshot.name != live.name or snapshot.lat != live.lat or snapshot.lon != live.lon
+
+
+def _require_snapshot(path: Path | str | None) -> WyomingSnapshot:
+    snapshot = load_wyoming_snapshot(path)
+    if snapshot is None:
+        raise ApiError(404, "snapshot_not_found", _SNAPSHOT_MISSING)
+    return snapshot
 
 
 def _when(params: Mapping[str, object]) -> dt.datetime:

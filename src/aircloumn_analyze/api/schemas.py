@@ -252,6 +252,48 @@ class StationOut(BaseModel):
     src: str
 
 
+class StationBaseOut(BaseModel):
+    """比对快照与实时列表时用到的字段（`src` 逐时次变化，不计入）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    lat: float
+    lon: float
+
+
+class StationChangedOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    station_id: str
+    snapshot: StationBaseOut
+    live: StationBaseOut
+
+
+class StationSnapshotOut(BaseModel):
+    """GET /api/stations/snapshot（06 第 2.7 节）：离线快照，按唯一站号、station_id 升序。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    snapshot_datetime: str | None
+    station_count: int
+    stations: list[StationOut]
+
+
+class SnapshotCheckOut(BaseModel):
+    """GET /api/stations/snapshot/check（06 第 2.7 节）：added = 实时有快照无；missing = 快照有实时无（可能缺报）；changed = 站名/经纬度不同。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    snapshot_datetime: str | None
+    live_datetime: str
+    snapshot_count: int
+    live_count: int
+    added: list[StationOut]
+    missing: list[StationOut]
+    changed: list[StationChangedOut]
+
+
 class HealthOut(BaseModel):
     status: str
     version: str

@@ -34,7 +34,7 @@ PAIRS: tuple[tuple[type, type[BaseModel]], ...] = (
     (result_mod.AnalysisOptions, schemas.OptionsOut),
     (result_mod.Warning, schemas.WarningOut),
 )
-WITHOUT_CORE_COUNTERPART = {"FigureOut", "StationOut", "HealthOut", "ErrorDetailOut", "ErrorOut"}
+WITHOUT_CORE_COUNTERPART = {"FigureOut", "StationOut", "StationBaseOut", "StationChangedOut", "StationSnapshotOut", "SnapshotCheckOut", "HealthOut", "ErrorDetailOut", "ErrorOut"}
 FIGURES = [FigureOut(id=fid, url=f"/api/figures/key/{fid}.png", format="png") for fid in result_mod.FIGURE_IDS]
 
 

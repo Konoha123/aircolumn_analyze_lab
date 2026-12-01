@@ -53,7 +53,7 @@ def test_static_routes() -> None:
     missing = client.get("/static/nope.css")
     assert missing.status_code == 404 and missing.json()["error"]["code"] == "not_found"
     assert client.get("/api/health").status_code == 200
-    assert len(client.get("/openapi.json").json()["paths"]) == 5
+    assert len(client.get("/openapi.json").json()["paths"]) == 8
 
 
 def test_web_assets_are_packaged() -> None:

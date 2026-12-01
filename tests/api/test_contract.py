@@ -6,6 +6,7 @@ import json
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import httpx
 import pytest
@@ -180,6 +181,79 @@ def test_online_src_inferred_without_station_list() -> None:
     assert paths == ["/wsgi/sounding"] * 3
 
 
+def _offline_handler(request: httpx.Request) -> httpx.Response:
+    raise AssertionError(f"该端点不得访问网络：{request.url.path}")
+
+
+def _snapshot_client(snapshot_path: Path | None) -> TestClient:
+    return TestClient(create_app(WyomingClient(transport=httpx.MockTransport(make_handler())), snapshot_path=snapshot_path))
+
+
+def test_stations_snapshot_offline(tmp_path: Path) -> None:
+    recorded = TestClient(create_app(WyomingClient(transport=httpx.MockTransport(_offline_handler)), snapshot_path=REFERENCE_DIR / "2026113000-stations.json"))
+    body = recorded.get("/api/stations/snapshot").json()
+    assert body == {
+        "snapshot_datetime": "2026-11-30 00:00:00",
+        "station_count": 2,
+        "stations": [
+            {"station_id": "45004", "name": "Kowloon, Hong Kong, China", "lat": 22.31153, "lon": 114.17274, "src": "BUFR"},
+            {"station_id": "48839", "name": "Bach Longvi, Vietnam", "lat": 20.13, "lon": 107.72, "src": "FM35"},
+        ],
+    }
+    vendored = TestClient(create_app(WyomingClient(transport=httpx.MockTransport(_offline_handler)))).get("/api/stations/snapshot").json()
+    assert vendored["snapshot_datetime"] == "2026-12-01 00:00:00" and vendored["station_count"] == 585 == len(vendored["stations"])
+    ids = [s["station_id"] for s in vendored["stations"]]
+    assert ids == sorted(ids) and len(set(ids)) == 585 and "93417" in ids and "9ZT9" in ids
+    assert {s["station_id"]: s["name"] for s in vendored["stations"]}["56187"] == "Wenjiang, China"
+    missing = TestClient(create_app(WyomingClient(transport=httpx.MockTransport(_offline_handler)), snapshot_path=tmp_path / "nope.json"))
+    _assert_error(missing.get("/api/stations/snapshot"), 404, "snapshot_not_found")
+
+
+def test_stations_snapshot_check(tmp_path: Path) -> None:
+    entries = [
+        {"stationid": "48839", "name": "Bach Longvi, Vietnam", "lat": 20.13, "lon": 107.72, "src": "BUFR"},
+        {"stationid": "45004", "name": "Kowloon, Hong Kong, China", "lat": 22.3119, "lon": 114.1728, "src": "BUFR"},
+        {"stationid": "00001", "name": "Old Station", "lat": 1.0, "lon": 2.0, "src": "FM35"},
+    ]
+
+    def write(name: str, stations: list[dict]) -> Path:
+        path = tmp_path / name
+        path.write_text(json.dumps({"datetime": "2026-11-29 00:00:00", "stations": stations}), encoding="utf-8")
+        return path
+
+    client = _snapshot_client(write("snapshot.json", entries))
+    response = client.get("/api/stations/snapshot/check", params={"datetime": WHEN})
+    assert response.status_code == 200
+    assert response.json() == {
+        "snapshot_datetime": "2026-11-29 00:00:00", "live_datetime": WHEN, "snapshot_count": 3, "live_count": 2,
+        "added": [],
+        "missing": [{"station_id": "00001", "name": "Old Station", "lat": 1.0, "lon": 2.0, "src": "FM35"}],
+        "changed": [
+            {
+                "station_id": "45004",
+                "snapshot": {"name": "Kowloon, Hong Kong, China", "lat": 22.3119, "lon": 114.1728},
+                "live": {"name": "Kowloon, Hong Kong, China", "lat": 22.31153, "lon": 114.17274},
+            }
+        ],
+    }
+    fewer = _snapshot_client(write("fewer.json", entries[1:2])).get("/api/stations/snapshot/check", params={"datetime": WHEN}).json()
+    assert [s["station_id"] for s in fewer["added"]] == ["48839"] and fewer["missing"] == [] and [c["station_id"] for c in fewer["changed"]] == ["45004"]
+    fresh = _snapshot_client(write("fresh.json", entries[:2])).get("/api/stations/snapshot/check", params={"datetime": WHEN}).json()
+    assert fresh["added"] == [] and fresh["missing"] == [] and [c["station_id"] for c in fresh["changed"]] == ["45004"]
+    _assert_error(client.get("/api/stations/snapshot/check"), 422, "invalid_datetime")
+    _assert_error(_snapshot_client(tmp_path / "nope.json").get("/api/stations/snapshot/check", params={"datetime": WHEN}), 404, "snapshot_not_found")
+
+
+def test_stations_snapshot_live(tmp_path: Path) -> None:
+    client = _snapshot_client(tmp_path / "nope.json")
+    response = client.get("/api/stations/snapshot/live", params={"datetime": WHEN})
+    assert response.status_code == 200 and response.content == STATIONS_JSON
+    assert response.headers["content-type"].startswith("application/json")
+    assert response.headers["content-disposition"] == 'attachment; filename="wyoming-stations.json"'
+    assert response.headers["cache-control"] == "no-store"
+    _assert_error(client.get("/api/stations/snapshot/live"), 422, "invalid_datetime")
+
+
 @pytest.mark.parametrize(
     ("upstream", "status", "code"),
     [
@@ -213,7 +287,10 @@ def test_concurrent_renders(client: TestClient) -> None:
 def test_openapi_and_docs(client: TestClient) -> None:
     assert client.get("/docs").status_code == 200
     paths = client.get("/openapi.json").json()["paths"]
-    assert set(paths) == {"/api/health", "/api/analyze", "/api/figures/{cache_key}/{figure_name}", "/api/stations", "/api/soundings/{station_id}"}
+    assert set(paths) == {
+        "/api/health", "/api/analyze", "/api/figures/{cache_key}/{figure_name}", "/api/stations", "/api/soundings/{station_id}",
+        "/api/stations/snapshot", "/api/stations/snapshot/live", "/api/stations/snapshot/check",
+    }
     assert "multipart/form-data" in json.dumps(client.get("/openapi.json").json()["paths"]["/api/analyze"])
 
 

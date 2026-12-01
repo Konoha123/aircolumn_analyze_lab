@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 from fastapi import FastAPI
 
@@ -21,7 +22,7 @@ def cors_origins() -> list[str]:
     return [origin.strip() for origin in raw.split(",") if origin.strip()] or ["*"]
 
 
-def create_app(wyoming: WyomingClient | None = None, cache_ttl_seconds: float = 600.0) -> FastAPI:
+def create_app(wyoming: WyomingClient | None = None, cache_ttl_seconds: float = 600.0, snapshot_path: Path | str | None = None) -> FastAPI:
     client = wyoming if wyoming is not None else WyomingClient()
     cache = AnalysisCache(max_entries=50, ttl_seconds=cache_ttl_seconds)
     app = FastAPI(
@@ -30,7 +31,7 @@ def create_app(wyoming: WyomingClient | None = None, cache_ttl_seconds: float = 
         description="基于 Wyoming 探空 CSV 的气象指标与图表服务（契约见 docs/specs/06-API契约草案.md）",
     )
     install_handlers(app)
-    app.include_router(build_router(client, cache), prefix="/api")
+    app.include_router(build_router(client, cache, snapshot_path), prefix="/api")
     app.include_router(build_static_router())
     app.state.wyoming = client
     app.state.analysis_cache = cache

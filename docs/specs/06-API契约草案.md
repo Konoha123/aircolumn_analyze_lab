@@ -20,7 +20,7 @@
 - 错误体统一为 `{"error": {"code", "message", "details": []}}`（03 第 6 节）。
 - CORS：默认 `*`，可由环境变量 `AIRCLOUMN_CORS_ORIGINS` 覆盖。
 - OpenAPI 文档：`GET /docs`、`GET /openapi.json`（FastAPI 默认，路径共 8 条：原 5 条 + 2.7 节 3 条，R2/M7 起；此前为 5 条）。本文与 OpenAPI 不一致时以定稿后的 OpenAPI 为准，并回写本文。
-- 启动：`$PY -m uvicorn aircloumn_analyze.api.app:app --host <host> --port <port>`；应用工厂 `create_app(wyoming=WyomingClient | None, cache_ttl_seconds=600)`。
+- 启动：`$PY -m uvicorn aircloumn_analyze.api.app:app --host <host> --port <port>`；应用工厂 `create_app(wyoming=WyomingClient | None, cache_ttl_seconds=600, snapshot_path=None)`（`snapshot_path` 仅供测试注入快照文件路径，缺省用 vendored 文件）。
 - 响应 JSON 与图片均带 `Cache-Control: no-store`。
 - 响应模型在 `api/schemas.py` 中逐字段显式声明（`extra="forbid"`），OpenAPI 的 schema 即字段的权威来源；未在模型中声明的字段不会被返回（AGENTS.md 第 13 节）。
 - 响应模型由 `api/presenters.py` 的映射函数从 `AnalysisResult` 逐字段显式构造（`analyze_out(result, figures)`），不经过 `to_dict()` / `model_validate()`（AGENTS.md 第 13 节；R1/M2 已实现）；`AnalysisResult` 与 `AnalyzeOut` 的字段对等由 `tests/api/test_presenters.py` 保证。
@@ -96,7 +96,7 @@
 - 深链接：`/?station=45004&datetime=2026-11-30 00:00:00&src=BUFR&wind_unit=kt&dpi=72` 会切到在线页签、预填并自动分析；可带的选项键与 2.2 节同名（DEC-40）。
 - 启动后用浏览器打开 `http://127.0.0.1:<port>/`。
 
-### 2.7 站点快照（规划中，R2/M7）
+### 2.7 站点快照（R2/M7，已实现）
 
 快照文件见 01 §4.5（`stations_meta/wyoming/wyoming-stations.json`）。三个端点均不改变服务端状态：**不会写回**快照文件（DEC-49），响应带 `Cache-Control: no-store`。
 
@@ -141,7 +141,7 @@
 | 405 | `method_not_allowed` | 方法不允许 |
 | 404 | `sounding_not_found` | Wyoming 无该站该时次数据 |
 | 404 | `cache_expired` / `figure_not_found` | 取图 |
-| 404 | `snapshot_not_found` | 2.7 节的 `snapshot` / `snapshot/check`：快照文件缺失或不可读（规划中，R2/M7） |
+| 404 | `snapshot_not_found` | 2.7 节的 `snapshot` / `snapshot/check`：快照文件缺失或不可读 |
 | 413 | `payload_too_large` | 请求体 > 20 MB |
 | 422 | `data_validation` / `invalid_datetime` / `invalid_option` / `invalid_request` | CSV 校验失败 / 时间缺失或格式错误 / 显示与分析选项取值不合法（`details` 给出选项名）/ 请求参数类型不合法 |
 | 502 | `source_unreachable` | Wyoming 连接失败或返回 5xx（非 503） |

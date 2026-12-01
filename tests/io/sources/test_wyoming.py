@@ -111,10 +111,12 @@ def test_bad_response_when_body_is_not_csv_or_status_unexpected() -> None:
 def test_list_stations_parses_and_caches() -> None:
     rec = Recorder([httpx.Response(200, content=STATIONS_JSON, headers={"Content-Type": "application/json"})])
     with rec.client() as client:
+        raw = client.fetch_stations_json(WHEN)
         stations = client.list_stations(WHEN)
-        assert client.list_stations(WHEN) == stations
+        assert client.list_stations(WHEN) == stations and client.fetch_stations_json(WHEN) == raw == STATIONS_JSON
         assert not hasattr(client, "station_src")
     assert len(rec.requests) == 1 and rec.requests[0].url.path == STATIONS_PATH
+    assert rec.requests[0].headers["Accept"] == "application/json"
     assert [s.station_id for s in stations] == ["45004", "48839"]
     assert stations[1].name == "Bach Longvi, Vietnam" and stations[1].lat == 20.13
 

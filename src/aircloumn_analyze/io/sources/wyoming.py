@@ -54,7 +54,7 @@ class WyomingClient:
         self,
         transport: httpx.BaseTransport | None = None,
         csv_cache: TTLCache[bytes] | None = None,
-        stations_cache: TTLCache[list[StationEntry]] | None = None,
+        stations_cache: TTLCache[bytes] | None = None,
         user_agent: str = USER_AGENT,
         sleep=time.sleep,
     ) -> None:
@@ -79,7 +79,7 @@ class WyomingClient:
         return self._csv_cache
 
     @property
-    def stations_cache(self) -> TTLCache[list[StationEntry]]:
+    def stations_cache(self) -> TTLCache[bytes]:
         return self._stations_cache
 
     def fetch_csv(self, station_id: str, when: dt.datetime, src: SrcType = "UNKNOWN") -> bytes:
@@ -95,17 +95,21 @@ class WyomingClient:
         self._csv_cache.put(key, body)
         return body
 
-    def list_stations(self, when: dt.datetime) -> list[StationEntry]:
-        """该时次可用站点列表；缓存 1 h。"""
+    def fetch_stations_json(self, when: dt.datetime) -> bytes:
+        """该时次站点列表的原始 JSON 字节（sounding_json）；缓存 1 h，供解析与下载共用（06 第 2.7 节）。"""
         params = {"datetime": format_datetime(when)}
         key = f"stations:{format_datetime(when)}"
         cached = self._stations_cache.get(key)
         if cached is not None:
             return cached
         body = self._request(STATIONS_PATH, params, accept="application/json")
-        stations = parse_stations_json(body)
-        self._stations_cache.put(key, stations)
-        return stations
+        parse_stations_json(body)
+        self._stations_cache.put(key, body)
+        return body
+
+    def list_stations(self, when: dt.datetime) -> list[StationEntry]:
+        """该时次可用站点列表（由原始 JSON 解析）；缓存 1 h。"""
+        return parse_stations_json(self.fetch_stations_json(when))
 
     def _request(self, path: str, params: dict[str, str], *, accept: str) -> bytes:
         url = BASE_URL + path
