@@ -44,10 +44,10 @@ def _theta_e(p0: float, t0: float, td0: float) -> float:
 
 
 def surface_parcel(s: Sounding) -> Parcel | None:
-    return _parcel(s, 0)
+    return parcel_at(s, 0)
 
 
-def _parcel(s: Sounding, index: int) -> Parcel | None:
+def parcel_at(s: Sounding, index: int) -> Parcel | None:
     """露点缺测的层无法定义气块，返回 None。"""
     if not np.isfinite(s.dewpoint_c[index]):
         return None
@@ -79,7 +79,7 @@ def most_unstable_parcel(s: Sounding, depth_hpa: float) -> Parcel | None:
     for i in candidates[1:]:
         if theta_e[i] > theta_e[best]:
             best = i
-    return _parcel(s, int(best))
+    return parcel_at(s, int(best))
 
 
 def lift_parcel(s: Sounding, parcel: Parcel | None, options: AnalysisOptions, warnings: list[Warning]) -> ParcelResult | None:

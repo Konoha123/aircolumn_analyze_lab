@@ -58,7 +58,20 @@ def temperature_levels(s: Sounding) -> dict[str, Level | None]:
 
 
 def wet_bulb_zero(s: Sounding) -> Level | None:
-    return first_crossing(s, thermo.wet_bulb_temperature(s), 0.0)
+    """湿球 0 ℃ 层：自地面向上逐层计算湿球温度直到首次穿越（避免对整条廓线求解湿绝热 ODE）。"""
+    tw_lower = thermo.wet_bulb_at(s, 0)
+    if np.isfinite(tw_lower) and tw_lower == 0.0:
+        return _level(s, float(s.pressure_hpa[0]))
+    for i in range(1, len(s)):
+        tw_upper = thermo.wet_bulb_at(s, i)
+        if np.isfinite(tw_lower) and np.isfinite(tw_upper) and tw_lower * tw_upper <= 0.0 and not (tw_lower == 0.0 and tw_upper == 0.0):
+            fraction = tw_lower / (tw_lower - tw_upper)
+            ln_p = np.log(s.pressure_hpa[i - 1]) + fraction * (np.log(s.pressure_hpa[i]) - np.log(s.pressure_hpa[i - 1]))
+            return _level(s, float(np.exp(ln_p)))
+        tw_lower = tw_upper
+        if s.temperature_c[i] < -10.0:
+            return None
+    return None
 
 
 def warm_nose(s: Sounding, freezing: Level | None) -> WarmNose | None:

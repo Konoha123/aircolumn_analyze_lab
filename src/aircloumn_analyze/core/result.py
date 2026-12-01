@@ -74,7 +74,7 @@ class AnalysisResult:
             "levels": {name: {key: value.to_dict() for key, value in group.items()} for name, group in self.levels.items()},
             "parcels": {name: {key: value.to_dict() for key, value in group.items()} for name, group in self.parcels.items()},
             "indices": {key: value.to_dict() for key, value in self.indices.items()},
-            "wind": self.wind,
+            "wind": _to_plain(self.wind),
             "figures": self.figures,
             "options": self.options,
             "warnings": [
@@ -86,6 +86,17 @@ class AnalysisResult:
 
     def to_json(self, indent: int = 2) -> str:
         return json.dumps(self.to_dict(), ensure_ascii=False, indent=indent, allow_nan=False)
+
+
+def _to_plain(node: Any) -> Any:
+    """递归把 Value 转为 `{value, unit, status}`，dict/list 原样保留。"""
+    if isinstance(node, Value):
+        return node.to_dict()
+    if isinstance(node, dict):
+        return {key: _to_plain(child) for key, child in node.items()}
+    if isinstance(node, (list, tuple)):
+        return [_to_plain(child) for child in node]
+    return node
 
 
 def _check_json(node: Any, path: str) -> None:

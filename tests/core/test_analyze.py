@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from tests.conftest import truncate_sounding
+from aircloumn_analyze.core import wind as wind_mod
 from aircloumn_analyze.core.analyze import analyze
 from aircloumn_analyze.core.options import AnalysisOptions
 from aircloumn_analyze.core.result import FIGURE_IDS, SCHEMA_VERSION
@@ -43,7 +44,12 @@ def test_to_dict_structure(sounding_48839) -> None:
     assert data["parcels"]["sb"]["cape"] == {"value": pytest.approx(235.3, abs=1.0), "unit": "J/kg", "status": "ok"}
     assert data["parcels"]["sb"]["cin"]["value"] <= 0.0
     assert data["figures"] == list(FIGURE_IDS)
-    assert data["wind"] == {}
+    assert set(data["wind"]) == {
+        "bulk_shear_1km", "bulk_shear_3km", "bulk_shear_6km", "bulk_shear_8km", "mean_wind_0_6km",
+        "storm_motion_rm", "storm_motion_lm", "corfidi_up", "corfidi_down",
+        "srh_1km", "srh_3km", "effective_inflow_layer", "srh_effective", "bulk_shear_effective",
+        "srw_1km", "srw_2km", "srw_6km", "srw_8km", "srw_effective", "critical_angle",
+    }
     assert data["options"]["virtual_correction"] is True
     assert [w["code"] for w in data["warnings"]] == ["wind_missing"]
     for path, value in _iter_values(data):
@@ -65,6 +71,37 @@ def test_level_groups(sounding_48839) -> None:
     assert levels["hail_zone"]["depth_m"]["value"] == pytest.approx(3396.6, abs=1.0)
     assert levels["hgt_m20c"]["height_m_agl"]["value"] > levels["hgt_m10c"]["height_m_agl"]["value"]
     assert levels["lfc"]["pressure_hpa"]["status"] == "ok" and levels["el"]["pressure_hpa"]["status"] == "ok"
+
+
+def test_wind_section_values(sounding_48839, sounding_45004) -> None:
+    wind = analyze(sounding_48839).to_dict()["wind"]
+    assert wind["bulk_shear_6km"]["magnitude"]["value"] == pytest.approx(12.2, abs=0.1)
+    assert wind["storm_motion_rm"]["magnitude"]["value"] == pytest.approx(4.2, abs=0.1)
+    assert wind["srh_1km"]["total"]["value"] == pytest.approx(61.9, abs=0.5)
+    assert wind["srh_1km"]["positive"]["value"] == pytest.approx(84.8, abs=0.5)
+    assert wind["effective_inflow_layer"]["bottom_pressure_hpa"]["status"] == "ok"
+    assert wind["bulk_shear_effective"]["magnitude"]["value"] == pytest.approx(16.3, abs=0.1)
+    assert wind["critical_angle"]["value"] == pytest.approx(152.1, abs=0.5)
+    assert wind["srh_effective"]["total"]["value"] == pytest.approx(-22.8, abs=0.5)
+    calm = analyze(sounding_45004).to_dict()["wind"]
+    assert calm["effective_inflow_layer"]["bottom_pressure_hpa"]["status"] == "not_applicable"
+    assert calm["srh_effective"]["total"]["status"] == "unavailable"
+    assert calm["bulk_shear_effective"]["magnitude"]["status"] == "unavailable"
+    assert calm["srh_1km"]["total"]["status"] == "ok"
+    for group in wind.values():
+        values = [group] if set(group) == {"value", "unit", "status"} else list(group.values())
+        for value in values:
+            assert value["status"] in STATUSES
+
+
+def test_storm_motion_option_changes_srh(sounding_48839) -> None:
+    rm = analyze(sounding_48839, AnalysisOptions()).to_dict()["wind"]
+    lm = analyze(sounding_48839, AnalysisOptions(storm_motion="bunkers_lm")).to_dict()["wind"]
+    user = analyze(sounding_48839, AnalysisOptions(storm_motion="user", storm_motion_u=0.0, storm_motion_v=0.0)).to_dict()["wind"]
+    assert rm["srh_1km"]["total"]["value"] != lm["srh_1km"]["total"]["value"]
+    expected = wind_mod.storm_relative_helicity(sounding_48839, 0.0, 1000.0, wind_mod.Vector(0.0, 0.0))
+    assert expected is not None
+    assert user["srh_1km"]["total"]["value"] == pytest.approx(expected[0])
 
 
 def test_deterministic_and_json_roundtrip(sounding_45004) -> None:

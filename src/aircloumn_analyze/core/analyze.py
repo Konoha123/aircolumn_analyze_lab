@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import math
+from typing import Any
 
 from aircloumn_analyze.core import parcels as parcels_mod
-from aircloumn_analyze.core import thermo_indices, winter
+from aircloumn_analyze.core import thermo, thermo_indices, wind as wind_mod, winter
 from aircloumn_analyze.core.model import Sounding, Warning
 from aircloumn_analyze.core.options import AnalysisOptions
 from aircloumn_analyze.core.result import AnalysisResult, Value, not_applicable, ok, unavailable
@@ -29,6 +30,7 @@ def analyze(sounding: Sounding, options: AnalysisOptions | None = None) -> Analy
         levels=_levels(sounding, parcel_results["sb"]),
         parcels={name: _parcel_values(result) for name, result in parcel_results.items()},
         indices=_indices(sounding, opts),
+        wind=_wind(sounding, opts, parcel_results["mu"], warnings),
         options=opts.to_dict(),
         warnings=tuple(warnings),
     )
@@ -149,6 +151,88 @@ def _indices(s: Sounding, opts: AnalysisOptions) -> dict[str, Value]:
         "dcape": _value(dcape, "J/kg"),
         "dcape_source_p": _value(dcape_source, "hPa"),
     }
+
+
+def _vector_values(vector: wind_mod.Vector | None, unit: str = "m/s") -> dict[str, Value]:
+    if vector is None:
+        return {key: unavailable(unit if key in ("u", "v", "magnitude") else "deg") for key in ("u", "v", "magnitude", "direction")}
+    return {
+        "u": ok(vector.u, unit),
+        "v": ok(vector.v, unit),
+        "magnitude": ok(vector.magnitude, unit),
+        "direction": ok(vector.direction, "deg"),
+    }
+
+
+def _wind(s: Sounding, opts: AnalysisOptions, mu: parcels_mod.ParcelResult | None, warnings: list[Warning]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for km in opts.shear_layers_km:
+        out[f"bulk_shear_{_layer_name(km)}"] = _vector_values(wind_mod.bulk_shear(s, 0.0, km * 1000.0))
+    out["mean_wind_0_6km"] = _vector_values(wind_mod.mean_wind(s, 0.0, 6000.0, "npw"))
+    bunkers = wind_mod.bunkers_storm_motion(s, opts.bunkers_deviation)
+    out["storm_motion_rm"] = _vector_values(bunkers.rm if bunkers else None)
+    out["storm_motion_lm"] = _vector_values(bunkers.lm if bunkers else None)
+    corfidi = wind_mod.corfidi_vectors(s, opts.corfidi_low_top_km, opts.corfidi_cloud_top_hpa)
+    out["corfidi_up"] = _vector_values(corfidi[0] if corfidi else None)
+    out["corfidi_down"] = _vector_values(corfidi[1] if corfidi else None)
+
+    motion = wind_mod.resolve_storm_motion(s, opts)
+    for km in opts.srh_layers_km:
+        srh = wind_mod.storm_relative_helicity(s, 0.0, km * 1000.0, motion) if motion else None
+        total, positive, negative = srh if srh is not None else (None, None, None)
+        out[f"srh_{_layer_name(km)}"] = {
+            "total": _value(total, "m2/s2"),
+            "positive": _value(positive, "m2/s2"),
+            "negative": _value(negative, "m2/s2"),
+        }
+    eil = wind_mod.effective_inflow_layer(s, opts, warnings)
+    if eil is None:
+        out["effective_inflow_layer"] = {
+            key: not_applicable(unit)
+            for key, unit in (
+                ("bottom_pressure_hpa", "hPa"), ("top_pressure_hpa", "hPa"), ("bottom_height_m_agl", "m"), ("top_height_m_agl", "m"),
+            )
+        }
+    else:
+        out["effective_inflow_layer"] = {
+            "bottom_pressure_hpa": ok(eil.bottom_pressure_hpa, "hPa"),
+            "top_pressure_hpa": ok(eil.top_pressure_hpa, "hPa"),
+            "bottom_height_m_agl": ok(eil.bottom_height_m_agl, "m"),
+            "top_height_m_agl": ok(eil.top_height_m_agl, "m"),
+        }
+    srh = wind_mod.storm_relative_helicity(s, eil.bottom_height_m_agl, eil.top_height_m_agl, motion) if (eil and motion) else None
+    out["srh_effective"] = {
+        "total": _value(srh[0] if srh else None, "m2/s2"),
+        "positive": _value(srh[1] if srh else None, "m2/s2"),
+        "negative": _value(srh[2] if srh else None, "m2/s2"),
+    }
+    out["bulk_shear_effective"] = _vector_values(
+        wind_mod.effective_bulk_shear(s, eil, mu.el_z_agl if mu else None) if eil else None
+    )
+    for km in opts.srw_layers_km:
+        mean = wind_mod.mean_wind(s, 0.0, km * 1000.0, "pw")
+        out[f"srw_{_layer_name(km)}"] = _vector_values(wind_mod.storm_relative_wind(mean, motion))
+    if eil:
+        p_bottom = eil.bottom_pressure_hpa
+        top = wind_mod.wind_at_height(s, eil.top_height_m_agl)
+        mean_eff = None
+        if top is not None:
+            mean_eff = _pressure_weighted_mean(s, p_bottom, thermo.height_agl_to_pressure(s, eil.top_height_m_agl))
+        out["srw_effective"] = _vector_values(wind_mod.storm_relative_wind(mean_eff, motion))
+    else:
+        out["srw_effective"] = _vector_values(None)
+    out["critical_angle"] = _value(wind_mod.critical_angle(s, motion) if motion else None, "deg")
+    return out
+
+
+def _pressure_weighted_mean(s: Sounding, bottom_hpa: float, top_hpa: float) -> wind_mod.Vector | None:
+    bottom_agl = thermo.pressure_to_height_agl(s, min(bottom_hpa, s.p_surface_hpa))
+    top_agl = thermo.pressure_to_height_agl(s, top_hpa)
+    return wind_mod.mean_wind(s, bottom_agl, top_agl, "pw")
+
+
+def _layer_name(km: float) -> str:
+    return f"{km:g}km"
 
 
 _PARCEL_UNITS = {

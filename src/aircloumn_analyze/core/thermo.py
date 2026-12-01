@@ -60,6 +60,18 @@ def wet_bulb_temperature(s: Sounding) -> np.ndarray:
     return result
 
 
+def wet_bulb_at(s: Sounding, index: int) -> float:
+    """单个层次的湿球温度（℃）；露点缺测返回 NaN。"""
+    if not np.isfinite(s.dewpoint_c[index]):
+        return float("nan")
+    value = mpcalc.wet_bulb_temperature(
+        float(s.pressure_hpa[index]) * units.hPa,
+        float(s.temperature_c[index]) * units.degC,
+        float(s.dewpoint_c[index]) * units.degC,
+    )
+    return float(value.to("degC").m)
+
+
 def parcel_profile(s: Sounding, p0: float, t0: float, td0: float) -> np.ndarray:
     """气块抬升廓线（K）：干绝热到 LCL，其后湿绝热（MetPy parcel_profile）。"""
     profile = mpcalc.parcel_profile(pressure(s), t0 * units.degC, td0 * units.degC)
