@@ -26,6 +26,8 @@ LATIN_FONT_CANDIDATES: tuple[str, ...] = ("DejaVu Sans", "Liberation Sans", "Not
 LABELS: dict[str, dict[str, str]] = {
     "zh": {
         "title_source": "来源",
+        "title_nominal": "名义",
+        "title_launch": "施放",
         "skewt_title": "温度对数压力图",
         "hodograph_title": "风速矢端图",
         "wind_profile_title": "风廓线",
@@ -49,6 +51,8 @@ LABELS: dict[str, dict[str, str]] = {
     },
     "en": {
         "title_source": "src",
+        "title_nominal": "nominal",
+        "title_launch": "launch",
         "skewt_title": "Skew-T log-P",
         "hodograph_title": "Hodograph",
         "wind_profile_title": "Wind profile",

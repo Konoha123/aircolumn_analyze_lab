@@ -13,13 +13,16 @@ SOURCE_LABEL = {"BUFR": "BUFR", "FM35": "FM35", "FM36": "FM36"}
 
 
 def build_title(s: Sounding, display: DisplayConfig, figure_title: str) -> str:
-    parts = []
+    """02 第 4 节的两行标题：第一行 `<图名> · <站号> <站名>`，第二行 `名义 <时次> UTC · 施放 <时次> UTC · 来源 <…>`（DEC-44；名义时次缺失时省略该段）。"""
     station = s.station_id or label(display.lang, "unknown_station")
-    parts.append(f"{station} {s.station_name}".strip())
-    parts.append(s.launch_time_utc.strftime("%Y-%m-%d %H:%M") + f" {label(display.lang, 'utc')}")
+    parts = []
+    utc = label(display.lang, "utc")
+    if s.nominal_time_utc is not None:
+        parts.append(f"{label(display.lang, 'title_nominal')} {s.nominal_time_utc:%Y-%m-%d %H:%M} {utc}")
+    parts.append(f"{label(display.lang, 'title_launch')} {s.launch_time_utc:%Y-%m-%d %H:%M} {utc}")
     source = s.src if s.src else label(display.lang, "source_upload")
     parts.append(f"{label(display.lang, 'title_source')} {SOURCE_LABEL.get(source, source)}")
-    return f"{figure_title} · " + " · ".join(parts)
+    return f"{figure_title} · {station} {s.station_name}".strip() + "\n" + " · ".join(parts)
 
 
 def font_family() -> str:

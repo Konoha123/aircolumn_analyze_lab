@@ -13,7 +13,7 @@ from aircloumn_analyze.core.model import Sounding
 from aircloumn_analyze.core.result import AnalysisResult
 from aircloumn_analyze.render import format as fmt
 from aircloumn_analyze.render.common import barb_levels, build_title, effective_language, parcel_profile_celsius
-from aircloumn_analyze.render.style import DisplayConfig, label, resolve_font
+from aircloumn_analyze.render.style import DisplayConfig, label
 
 COLORS = {
     "temperature": "#d62728",
@@ -61,7 +61,6 @@ def build_skewt(s: Sounding, result: AnalysisResult, display: DisplayConfig) -> 
 
     _draw_levels(ax, s, result, display, lang)
     _draw_barbs(skew, s, display)
-    _draw_indices_box(ax, result, display, lang)
     ax.set_xlabel(f"{label(lang, 'temperature')} (°C)")
     ax.set_ylabel(f"{label(lang, 'pressure')} (hPa)")
     ax.set_title(build_title(s, display, label(lang, "skewt_title")), fontsize=11)
@@ -125,32 +124,4 @@ def _draw_barbs(skew: SkewT, s: Sounding, display: DisplayConfig) -> None:
         length=6,
         linewidth=0.7,
         pivot="middle",
-    )
-
-
-def _draw_indices_box(ax, result: AnalysisResult, display: DisplayConfig, lang: str) -> None:
-    lines = []
-    for parcel, group in result.parcels.items():
-        cape = fmt.describe(group.cape, "", fmt.KIND_SAME, display, 0)[0]
-        cin_text = label(lang, "not_available") if group.cin.value is None else f"{abs(group.cin.value):.0f}"
-        lcl = fmt.describe(group.lcl_z_agl, "", fmt.KIND_HEIGHT, display, 0)[0]
-        lines.append(f"{parcel.upper():<4s} {label(lang, 'parcel_' + parcel)}  CAPE {cape:>5s}  CIN {cin_text:>4s} J/kg  LCL {lcl:>5s} {display.height_unit}")
-    li = fmt.describe(result.parcels.sb.li, "", fmt.KIND_SAME, display, 1)[0]
-    k = fmt.describe(result.indices.k_index, "", fmt.KIND_SAME, display, 1)[0]
-    tt = fmt.describe(result.indices.total_totals, "", fmt.KIND_SAME, display, 1)[0]
-    pwat = fmt.describe(result.indices.pwat, "", fmt.KIND_SAME, display, 1)[0]
-    lines.append(f"{label(lang, 'li')} {li}  K {k}  TT {tt}  PWAT {pwat} mm")
-    shear = fmt.describe(result.wind.bulk_shear_6km.magnitude, "", fmt.KIND_WIND, display, 1)[0]
-    srh = fmt.describe(result.wind.srh_1km.total, "", fmt.KIND_SAME, display, 0)[0]
-    lines.append(f"6 km {label(lang, 'bulk_shear')} {shear} {display.wind_unit}   1 km SRH {srh} m²/s²")
-    ax.text(
-        0.015,
-        0.985,
-        "\n".join(lines),
-        transform=ax.transAxes,
-        ha="left",
-        va="top",
-        fontsize=8.5,
-        family=[resolve_font().family, "DejaVu Sans Mono"],
-        bbox={"facecolor": "white", "alpha": 0.8, "edgecolor": "#cccccc", "boxstyle": "round,pad=0.3"},
     )

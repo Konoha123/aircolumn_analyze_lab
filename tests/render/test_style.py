@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -71,9 +72,12 @@ def test_resolve_font_returns_family() -> None:
 
 def test_build_title(sounding_48839) -> None:
     title = build_title(sounding_48839, DisplayConfig(), "T")
-    assert title.startswith("T · 48839 BACH LONG VI (RADIOSONDE) · 2026-11-29 23:46 UTC · 来源 上传")
+    assert title == "T · 48839 BACH LONG VI (RADIOSONDE)\n名义 2026-11-30 00:00 UTC · 施放 2026-11-29 23:46 UTC · 来源 上传"
     english = build_title(sounding_48839, DisplayConfig(lang="en"), "T")
-    assert "src upload" in english
+    assert english == "T · 48839 BACH LONG VI (RADIOSONDE)\nnominal 2026-11-30 00:00 UTC · launch 2026-11-29 23:46 UTC · src upload"
+    no_nominal = build_title(replace(sounding_48839, nominal_time_utc=None), DisplayConfig(), "T")
+    assert no_nominal == "T · 48839 BACH LONG VI (RADIOSONDE)\n施放 2026-11-29 23:46 UTC · 来源 上传"
+    assert "src BUFR" in build_title(replace(sounding_48839, src="BUFR", source_kind="wyoming"), DisplayConfig(lang="en"), "T")
     assert effective_language(DisplayConfig(lang="en")) == "en"
     assert effective_language(DisplayConfig(lang="zh")) in ("zh", "en")
 

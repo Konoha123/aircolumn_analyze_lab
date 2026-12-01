@@ -14,6 +14,9 @@ from aircloumn_analyze.render.style import HEIGHT_UNIT_FACTOR, WIND_UNIT_FACTOR,
 
 DIRECTION_TICKS = (0, 90, 180, 270, 360)
 DIRECTION_LABELS = {"zh": ("北", "东", "南", "西", "北"), "en": ("N", "E", "S", "W", "N")}
+AXES_MARGINS = {"top": 0.86, "bottom": 0.15}
+TITLE_Y = 0.99
+INDICES_ANCHOR = (0.9, 0.01)
 
 
 def build_wind_profile(s: Sounding, result: AnalysisResult, display: DisplayConfig) -> matplotlib.figure.Figure:
@@ -23,7 +26,7 @@ def build_wind_profile(s: Sounding, result: AnalysisResult, display: DisplayConf
     top_m = min(display.hodograph_top_km * 1000.0, float(s.height_agl_m[-1]))
     mask = (s.height_agl_m <= top_m) & np.isfinite(s.wind_speed_ms)
     fig, ax = plt.subplots(figsize=(6, 8))
-    fig.subplots_adjust(top=0.9)
+    fig.subplots_adjust(**AXES_MARGINS)
     ax.plot(s.wind_speed_ms[mask] * wind_factor, s.height_agl_m[mask] * height_factor, color="#1f77b4", linewidth=1.8, label=label(lang, "wind_speed"))
     ax2 = ax.twiny()
     dir_mask = mask & np.isfinite(s.wind_dir_deg)
@@ -45,6 +48,14 @@ def build_wind_profile(s: Sounding, result: AnalysisResult, display: DisplayConf
         f"6 km {label(lang, 'bulk_shear')} {fmt.describe(wind.bulk_shear_6km.magnitude, '', fmt.KIND_WIND, display, 1)[0]} {display.wind_unit}",
         f"0–6 km {label(lang, 'mean_wind')} {fmt.describe(wind.mean_wind_0_6km.magnitude, '', fmt.KIND_WIND, display, 1)[0]} {display.wind_unit}",
     ]
-    ax.text(0.98, 0.02, "\n".join(lines), transform=ax.transAxes, ha="right", va="bottom", fontsize=9, bbox={"facecolor": "white", "alpha": 0.75, "edgecolor": "#cccccc"})
-    fig.suptitle(build_title(s, display, label(lang, "wind_profile_title")), fontsize=10, y=0.985)
+    fig.text(
+        INDICES_ANCHOR[0],
+        INDICES_ANCHOR[1],
+        "\n".join(lines),
+        ha="right",
+        va="bottom",
+        fontsize=9,
+        bbox={"facecolor": "white", "alpha": 0.75, "edgecolor": "#cccccc"},
+    )
+    fig.suptitle(build_title(s, display, label(lang, "wind_profile_title")), fontsize=10, y=TITLE_Y)
     return fig
