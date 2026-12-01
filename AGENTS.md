@@ -197,3 +197,9 @@
 - 如果一组字段名无法预先确定，应重新考虑信息传递方式（固定登记表、显式枚举、带类型的列表），而不是退回匿名字典。
 - 例外仅限于协议边界：HTTP 查询/表单参数在解析前是字符串映射、JSON 的序列化视图（`to_dict()`）用于落盘与断言；它们必须在校验进显式模型后才能进入业务代码。
 - 层间传递以 `core.result.AnalysisResult` 的显式字段为准；新增指标须同时在 core 数据类、API 响应模型与 02 登记表中声明字段。
+- 模型之间的转换必须**逐字段显式构造**：从一个显式模型（dataclass、pydantic）构造另一个显式模型时，写成关键字参数的映射函数（每个嵌套模型一个函数，集中在目标层的一个模块，如 `api/presenters.py`），不经过无类型映射中转。
+- 禁止“对象 → 无类型映射 → 再构造”的链路：`Model(**x.to_dict())`、`Model.model_validate(x.to_dict())`、`Model(**dataclasses.asdict(x))`、`Model(**kwargs)`（其中 `kwargs: dict[str, Any | object | JSONValue]`）。`**` 解包只用于键集合在类型上已知的映射（`TypedDict`）或协议边界的 `dict[str, str]` 参数合并。
+- 序列化视图（`to_dict()`、`to_json()`、`model_dump()`、`asdict()`）只用于协议边界：落盘、stdout、HTTP 响应体、测试断言；不得用于构造进程内传递的对象。
+- 不得用 `getattr` 或字符串名在本项目显式模型的字段之间做选择；需要按名选取或遍历时，在模型上提供显式入口（如 `Parcels.items()` / `by_name()`）或使用显式登记表。框架异常对象、argparse `Namespace`、类内部对自身全部字段的同构批量校验不在此限。
+- 不得用 `type: ignore` 压掉上述动态写法引发的类型错误，应改为显式构造；`str` 需收窄为 `Literal` 时用带类型的登记表（`dict[str, T]` 的 `.get()`），不用 `cast`。
+- 两个模型需要字段一一对应时，必须有测试比对二者的字段集合（dataclass 用 `dataclasses.fields`，pydantic 用 `model_fields`），防止一侧增删字段而另一侧遗漏。

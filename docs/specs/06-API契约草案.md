@@ -23,6 +23,7 @@
 - 启动：`$PY -m uvicorn aircloumn_analyze.api.app:app --host <host> --port <port>`；应用工厂 `create_app(wyoming=WyomingClient | None, cache_ttl_seconds=600)`。
 - 响应 JSON 与图片均带 `Cache-Control: no-store`。
 - 响应模型在 `api/schemas.py` 中逐字段显式声明（`extra="forbid"`），OpenAPI 的 schema 即字段的权威来源；未在模型中声明的字段不会被返回（AGENTS.md 第 13 节）。
+- 响应模型由 `api/presenters.py`（规划中，R1/M2）的映射函数从 `AnalysisResult` 逐字段显式构造（`analyze_out(result, figures)`），不经过 `to_dict()` / `model_validate()`（AGENTS.md 第 13 节）；`AnalysisResult` 与 `AnalyzeOut` 的字段对等由 `tests/api/test_presenters.py`（规划中，R1/M2）保证。
 
 ---
 
