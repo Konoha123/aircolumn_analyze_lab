@@ -1,0 +1,115 @@
+# 06 API 契约（草案）
+
+| 项目 | 内容 |
+|---|---|
+| 文档性质 | 规范草案（M9 实现前必须存在；M9 以 FastAPI 的 OpenAPI 与契约测试定稿后去掉“草案”，登记 08） |
+| 适用 | `src/aircloumn_analyze/api/`（规划中，R0 的 M9）与 `web/`（M10） |
+| 上游 | `docs/specs/03-架构与接口规范.md`（JSON 结构、错误模型、渲染锁）；`docs/specs/02-产品与图表规范.md`（选项） |
+| 关联决策 | DEC-05、DEC-06、DEC-12 |
+
+---
+
+## 1. 总体约定
+
+- 框架：FastAPI + uvicorn，单进程；挂载静态前端（M10）。
+- 前缀：`/api`；版本通过 JSON 的 `schema_version` 表达；破坏性变更时另开 `/api/v2`。
+- 请求体上限 20 MB；超出 → `413 payload_too_large`。
+- 显示/分析选项在所有端点中**同名**（`snake_case`），取值与默认值同 05（`wind_unit`、`height_unit`、`barb`、`lang`、`dpi`、`format`、`parcel`、`skewt_top_hpa`、`hodograph_top_km`、`virtual_correction`、`elev_m`、`storm_motion` …）。
+- 时间一律 UTC（DEC-01）；`datetime` 参数格式 `YYYY-MM-DD HH:00:00`。
+- 错误体统一为 `{"error": {"code", "message", "details": []}}`（03 第 6 节）。
+- CORS：默认 `*`，可由环境变量 `AIRCLOUMN_CORS_ORIGINS` 覆盖。
+- OpenAPI 文档：`GET /docs`、`GET /openapi.json`（FastAPI 默认）。本文与 OpenAPI 不一致时以定稿后的 OpenAPI 为准，并回写本文。
+
+---
+
+## 2. 端点
+
+### 2.1 健康检查
+
+`GET /api/health` → `200 {"status": "ok", "version": "<__version__>"}`
+
+### 2.2 上传 CSV 并分析
+
+`POST /api/analyze`（`multipart/form-data`）
+
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| `file` | 是 | Wyoming CSV |
+| `station_id` / `nominal_time_utc` / `station_name` | 否 | 元数据；缺省按文件名（若有）或首行时间推断 |
+| 其余 | 否 | 第 1 节的选项 |
+
+响应 `200`：`AnalysisResult` JSON（03 第 5 节），并附加
+
+```json
+"figures": [
+  {"id": "skewt",        "url": "/api/figures/<cache_key>/skewt.png",        "format": "png"},
+  {"id": "hodograph",    "url": "/api/figures/<cache_key>/hodograph.png",    "format": "png"},
+  {"id": "wind_profile", "url": "/api/figures/<cache_key>/wind_profile.png", "format": "png"},
+  {"id": "indices_table","url": "/api/figures/<cache_key>/indices_table.png","format": "png"}
+]
+```
+
+`cache_key` 为服务端缓存该次 `Sounding` + `AnalysisResult` 的随机键（LRU，最多 50 条，TTL 600 s），用于后续取图；过期 → `404 cache_expired`。
+
+错误：`400 missing_file`；`413 payload_too_large`；`422 data_validation`（`details` 含行号与原因）。
+
+### 2.3 取图
+
+`GET /api/figures/{cache_key}/{figure_id}.{fmt}`
+
+- `fmt` ∈ `png | svg | pdf`；`figure_id` ∈ `skewt | hodograph | wind_profile | indices_table`。
+- 可用查询参数覆盖显示选项（`lang`、`wind_unit`、`height_unit`、`barb`、`dpi`、`parcel`、`show_wetbulb`、`show_frostpoint`），实现**切换单位/语言而无需重新上传**。
+- 响应：`image/png`、`image/svg+xml` 或 `application/pdf`；`Cache-Control: no-store`。
+- 错误：`404 figure_not_found`、`404 cache_expired`。
+- 渲染在进程内渲染锁中串行执行（03 第 7 节）。
+
+### 2.4 站点列表（Wyoming 代理）
+
+`GET /api/stations?datetime=YYYY-MM-DD HH:00:00`
+
+`200 [{"station_id", "name", "lat", "lon", "src"}]`（缓存 TTL 1 h）。
+
+错误：`502 source_unreachable`、`503 source_rate_limited`、`504 source_timeout`、`422 invalid_datetime`。
+
+### 2.5 在线拉取并分析
+
+`GET /api/soundings/{station_id}?datetime=…&src=…&<选项>`
+
+- 行为：`io.sources.wyoming` 拉取 CSV（缓存 TTL 1 h）→ `load_sounding(source_kind="wyoming")` → `analyze()` → 与 2.2 相同的响应（含 `figures`）。
+- 错误：`404 sounding_not_found`（该站该时次无数据）、`502`、`503`、`504`、`422 data_validation`。
+
+### 2.6 静态前端（M10）
+
+`GET /` 与 `/static/*` → `web/` 目录下的静态文件；`Content-Type` 正确、`200`。
+
+---
+
+## 3. 错误码表
+
+| HTTP | `code` | 触发 |
+|---|---|---|
+| 400 | `missing_file` | `POST /api/analyze` 未带文件 |
+| 404 | `sounding_not_found` | Wyoming 无该站该时次数据 |
+| 404 | `cache_expired` / `figure_not_found` | 取图 |
+| 413 | `payload_too_large` | 请求体 > 20 MB |
+| 422 | `data_validation` / `invalid_datetime` | CSV 校验失败 / 时间格式错误 |
+| 502 | `source_unreachable` | Wyoming 连接失败或返回 5xx（非 503） |
+| 503 | `source_rate_limited` | Wyoming 返回 503 且重试耗尽 |
+| 504 | `source_timeout` | 超过 30 s |
+| 500 | `internal_error` | 未预期异常（`details` 不含堆栈） |
+
+---
+
+## 4. 外部访问策略（Wyoming）
+
+- 超时 30 s；对 503/5xx 指数退避重试，间隔 1、2、4 s，总次数 ≤ 4；请求带 `User-Agent: aircloumn-analyze/<version> (+contact)`。
+- 缓存：CSV 1 h、站点列表 1 h、图片键 10 min；缓存键含全部影响结果的选项。
+- 自动化测试不访问真实网络（录制响应）；L6 的真实请求按 08 的 M9 说明执行并披露。
+
+---
+
+## 5. 定稿标准（M9）
+
+1. 契约测试（`tests/api/test_contract.py`）覆盖本文全部端点、状态码、错误体结构。
+2. OpenAPI 导出与本文逐项核对，差异回写本文并去掉“草案”。
+3. 并发测试：两个线程同时取图均 `200` 且内容非空。
