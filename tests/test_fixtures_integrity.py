@@ -32,3 +32,9 @@ def test_default_station_list_points_to_vendored_file() -> None:
     from aircloumn_analyze.io.stations import DEFAULT_STATION_LIST
 
     assert DEFAULT_STATION_LIST == STATIONS_PATH
+
+
+def test_default_wyoming_snapshot_points_to_vendored_file() -> None:
+    from aircloumn_analyze.io.stations import DEFAULT_WYOMING_SNAPSHOT
+
+    assert DEFAULT_WYOMING_SNAPSHOT == REPO_ROOT / "stations_meta" / "wyoming" / "wyoming-stations.json"

@@ -74,7 +74,7 @@ class GroundDatum:
 
 @dataclass(frozen=True)
 class Sounding:
-    """清洗后的探空廓线：层序固定为气压降序（01 第 3.7 节），缺测为 NaN。"""
+    """清洗后的探空廓线：层序固定为气压降序（01 第 3.7 节），缺测为 NaN；`station_lat` / `station_lon` 为站点坐标（IGRAv2 → Wyoming 快照，DEC-42），未知为 None。"""
 
     time_utc: np.ndarray
     lon: np.ndarray
@@ -100,6 +100,8 @@ class Sounding:
     source_kind: SourceKind
     src: SrcType | None
     warnings: tuple[Warning, ...]
+    station_lat: float | None = None
+    station_lon: float | None = None
 
     def __post_init__(self) -> None:
         arrays = {name: getattr(self, name) for name in _PROFILE_FIELDS}

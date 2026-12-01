@@ -110,7 +110,7 @@ def test_output_stem_fallbacks(tmp_path: Path, capsys) -> None:
     plain.write_bytes(data)
     code = main(["analyze", str(plain), "--out", str(tmp_path / "u"), "--no-figures"])
     assert code == 0
-    assert (tmp_path / "u" / "unknown_2026112923_indices.json").exists()
+    assert (tmp_path / "u" / "unknown_2026113000_indices.json").exists()
     capsys.readouterr()
 
 

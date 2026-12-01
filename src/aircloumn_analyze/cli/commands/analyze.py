@@ -15,7 +15,7 @@ from aircloumn_analyze.core.analyze import analyze
 from aircloumn_analyze.core.model import Sounding
 from aircloumn_analyze.core.options import STORM_MOTIONS, AnalysisOptions
 from aircloumn_analyze.core.result import FIGURE_IDS, AnalysisResult, Value
-from aircloumn_analyze.io import load_sounding
+from aircloumn_analyze.io import infer_nominal_time, load_sounding
 from aircloumn_analyze.render import figure_to_bytes, render_figure
 from aircloumn_analyze.render import format as fmt
 from aircloumn_analyze.render.style import DisplayConfig
@@ -164,12 +164,9 @@ def _load(args: argparse.Namespace) -> Sounding:
 
 
 def output_stem(sounding: Sounding) -> str:
-    """02 第 5 节：<站号>_<YYYYMMDDHH>；无法解析时用 unknown 与首行时间整点。"""
+    """02 第 5 节：<站号>_<YYYYMMDDHH>；名义时次缺失时由首行时间按就近 3 h 推断（DEC-46）。"""
     station = sounding.station_id or "unknown"
-    if sounding.nominal_time_utc is not None:
-        stamp = sounding.nominal_time_utc
-    else:
-        stamp = sounding.launch_time_utc.replace(minute=0, second=0, microsecond=0)
+    stamp = sounding.nominal_time_utc if sounding.nominal_time_utc is not None else infer_nominal_time(sounding.launch_time_utc)
     return f"{station}_{stamp:%Y%m%d%H}"
 
 

@@ -9,7 +9,6 @@ import datetime as dt
 import html
 import re
 import time
-from dataclasses import dataclass
 from typing import Literal
 
 import httpx
@@ -17,6 +16,7 @@ import httpx
 from aircloumn_analyze import __version__
 from aircloumn_analyze.core.model import SourceError
 from aircloumn_analyze.io.sources.cache import TTLCache
+from aircloumn_analyze.io.stations import StationEntry, parse_station_entries
 
 BASE_URL = "https://weather.uwyo.edu"
 SOUNDING_PATH = "/wsgi/sounding"
@@ -39,15 +39,6 @@ class WyomingError(SourceError):
     def __init__(self, kind: SourceKind, message: str) -> None:
         super().__init__(message)
         self.kind: SourceKind = kind
-
-
-@dataclass(frozen=True)
-class StationEntry:
-    station_id: str
-    name: str
-    lat: float
-    lon: float
-    src: str
 
 
 def format_datetime(value: dt.datetime) -> str:
@@ -151,17 +142,10 @@ def _unable_message(response: httpx.Response) -> str:
 
 
 def parse_stations_json(body: bytes) -> list[StationEntry]:
-    import json
-
     try:
-        data = json.loads(body.decode("utf-8"))
-        entries = [
-            StationEntry(str(item["stationid"]), str(item.get("name", "")), float(item["lat"]), float(item["lon"]), str(item.get("src", "")))
-            for item in data["stations"]
-        ]
-    except (ValueError, KeyError, TypeError, UnicodeDecodeError) as exc:
+        return parse_station_entries(body)
+    except ValueError as exc:
         raise WyomingError("bad_response", f"站点列表无法解析：{exc}") from exc
-    return entries
 
 
 _ROW_RE = re.compile(r"<TR>\s*<TD>([^<]*)</TD>\s*<TD>([^<]*)</TD>\s*<TD[^>]*>([^<]*)</TD>\s*<TD>([^<]*)</TD>\s*</TR>", re.S)

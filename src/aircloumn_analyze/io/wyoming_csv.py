@@ -6,7 +6,7 @@ import csv
 import io
 import re
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import numpy as np
 
@@ -52,6 +52,8 @@ _FILENAME_RE = re.compile(
     re.IGNORECASE,
 )
 _DUPLICATE_DP_HPA = 0.05
+NOMINAL_SLOT_MINUTES = 180
+NOMINAL_ROUND_MINUTES = 90
 _RANGE_CHECKS: tuple[tuple[str, str, tuple[float, float]], ...] = (
     ("pressure_hPa", "pressure_hpa", model.PRESSURE_RANGE_HPA),
     ("temperature_C", "temperature_c", model.TEMPERATURE_RANGE_C),
@@ -77,6 +79,12 @@ def parse_filename(name: str) -> tuple[str, datetime] | None:
         return None
     stamp = datetime.strptime(f"{match['date']}{match['hour']}", "%Y%m%d%H")
     return match["station"], stamp
+
+
+def infer_nominal_time(launch: datetime) -> datetime:
+    """DEC-46：由首行时间取就近 3 小时 synoptic 时次；恰满 90 分钟向上取，k = 8 落到次日 00Z；只看时分。"""
+    slot = (launch.hour * 60 + launch.minute + NOMINAL_ROUND_MINUTES) // NOMINAL_SLOT_MINUTES
+    return launch.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(hours=3 * slot)
 
 
 def parse_wyoming_csv(
