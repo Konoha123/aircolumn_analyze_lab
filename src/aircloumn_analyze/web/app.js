@@ -262,11 +262,15 @@
     }
   }
 
+  function formatUtc(iso) {
+    return iso ? `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC` : "";
+  }
+
   function render(result, display) {
     lastResult = result;
     els.resultTitle.textContent = `${result.source.station_id || "未知站点"} ${result.source.station_name || ""}`.trim();
     const source = result.source.src ? `来源 ${result.source.src}` : "上传文件";
-    els.resultMeta.textContent = `${result.source.launch_time_utc} UTC · ${source} · ${result.profile_stats.n_levels} 层 · ${result.profile_stats.granularity === "highres" ? "高分辨率" : "规定层/特征层"} · 地面基准 ${result.ground.elev_m} m（${result.ground.source}）`;
+    els.resultMeta.textContent = `施放 ${formatUtc(result.source.launch_time_utc)} · ${source} · ${result.profile_stats.n_levels} 层 · ${result.profile_stats.granularity === "highres" ? "高分辨率" : "规定层/特征层"} · 地面基准 ${result.ground.elev_m} m（${result.ground.source}）`;
     els.warnings.innerHTML = "";
     for (const warning of result.warnings) {
       const li = document.createElement("li");

@@ -25,6 +25,7 @@
           <input type="file" name="file" accept=".csv,text/csv" required>
         </label>
         <p class="hint">文件名形如 <code>YYYYMMDDHH-站号.csv</code> 时自动识别站号与时次；时间均为 UTC。</p>
+        <button type="submit" class="primary">分析</button>
       </form>
 
       <form id="online-form" class="panel" data-panel="online">
@@ -46,11 +47,10 @@
           </select>
         </label>
         <p class="hint" id="stations-hint">输入时次后加载该时次可用站点列表。</p>
+        <button type="submit" class="primary">拉取并分析</button>
       </form>
 
       <div class="actions">
-        <button type="submit" form="upload-form" class="primary">分析</button>
-        <button type="submit" form="online-form" class="primary">拉取并分析</button>
         <span id="status" class="status" aria-live="polite"></span>
       </div>
 

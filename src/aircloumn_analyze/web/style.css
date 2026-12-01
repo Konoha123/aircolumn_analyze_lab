@@ -61,6 +61,7 @@ main {
 
 .panel { display: none; gap: 1rem; flex-wrap: wrap; }
 .panel.active { display: flex; }
+.panel > button.primary { margin-top: 0.25rem; }
 
 .field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 240px; flex: 1; }
 .field input, .field select, .options-grid input, .options-grid select {
