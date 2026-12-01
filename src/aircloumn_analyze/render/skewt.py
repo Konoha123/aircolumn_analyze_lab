@@ -130,8 +130,7 @@ def _draw_barbs(skew: SkewT, s: Sounding, display: DisplayConfig) -> None:
 
 def _draw_indices_box(ax, result: AnalysisResult, display: DisplayConfig, lang: str) -> None:
     lines = []
-    for parcel in ("sb", "ml", "mu"):
-        group = getattr(result.parcels, parcel)
+    for parcel, group in result.parcels.items():
         cape = fmt.describe(group.cape, "", fmt.KIND_SAME, display, 0)[0]
         cin_text = label(lang, "not_available") if group.cin.value is None else f"{abs(group.cin.value):.0f}"
         lcl = fmt.describe(group.lcl_z_agl, "", fmt.KIND_HEIGHT, display, 0)[0]

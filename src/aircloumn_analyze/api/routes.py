@@ -12,26 +12,28 @@ from fastapi.responses import Response
 
 from aircloumn_analyze.api.errors import ApiError, health_body
 from aircloumn_analyze.api.options import MAX_UPLOAD_BYTES, parse_request_options
+from aircloumn_analyze.api.presenters import analyze_out
 from aircloumn_analyze.api.rendering import MEDIA_TYPES, AnalysisCache, render_bytes
 from aircloumn_analyze.api.schemas import AnalyzeOut, FigureOut, HealthOut, StationOut
 from aircloumn_analyze.core.analyze import analyze
 from aircloumn_analyze.core.model import Sounding
 from aircloumn_analyze.core.result import FIGURE_IDS, AnalysisResult
 from aircloumn_analyze.io import load_sounding
-from aircloumn_analyze.io.sources.wyoming import StationEntry, WyomingClient
+from aircloumn_analyze.io.sources.wyoming import SrcType, StationEntry, WyomingClient
 from aircloumn_analyze.io.wyoming_csv import parse_filename
 
 FIGURE_OVERRIDE_KEYS = ("lang", "wind_unit", "height_unit", "barb", "dpi", "parcel", "show_wetbulb", "show_frostpoint", "show_corfidi", "show_critical_angle")
+_SOURCE_TYPES: dict[str, SrcType] = {"UNKNOWN": "UNKNOWN", "BUFR": "BUFR", "FM35": "FM35"}
 
 
 def build_router(wyoming: WyomingClient, cache: AnalysisCache) -> APIRouter:
     router = APIRouter()
 
     def _payload(sounding: Sounding, result: AnalysisResult, fmt: str) -> AnalyzeOut:
-        """JSON 形式（03 第 5 节）校验进显式声明的 AnalyzeOut，并附上图片链接。"""
+        """06 第 2.2 节的响应：逐字段显式映射（api.presenters）+ 带 url 的 figures（DEC-36）。"""
         key = cache.put(sounding, result)
         figures = [FigureOut(id=fid, url=f"/api/figures/{key}/{fid}.{fmt}", format=fmt) for fid in FIGURE_IDS]
-        return AnalyzeOut.model_validate({**result.to_dict(), "figures": [f.model_dump() for f in figures]})
+        return analyze_out(result, figures)
 
     @router.get("/health", response_model=HealthOut, tags=["meta"])
     async def health() -> HealthOut:
@@ -83,10 +85,11 @@ def build_router(wyoming: WyomingClient, cache: AnalysisCache) -> APIRouter:
         params = dict(request.query_params)
         when = _when(params)
         options = parse_request_options(params)
-        src = params.get("src", "UNKNOWN").strip() or "UNKNOWN"
-        if src not in ("UNKNOWN", "BUFR", "FM35"):
-            raise ApiError(422, "invalid_option", f"src {src!r} 不合法，应为 UNKNOWN/BUFR/FM35", ["src"])
-        data = wyoming.fetch_csv(station_id, when, src)  # type: ignore[arg-type]
+        raw_src = params.get("src", "UNKNOWN").strip() or "UNKNOWN"
+        src = _SOURCE_TYPES.get(raw_src)
+        if src is None:
+            raise ApiError(422, "invalid_option", f"src {raw_src!r} 不合法，应为 UNKNOWN/BUFR/FM35", ["src"])
+        data = wyoming.fetch_csv(station_id, when, src)
         actual_src = wyoming.station_src(station_id, when)
         s = load_sounding(
             data,

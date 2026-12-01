@@ -5,14 +5,16 @@ from __future__ import annotations
 import datetime as dt
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import TypeVar
 
 from aircloumn_analyze.core.options import STORM_MOTIONS, AnalysisOptions
 from aircloumn_analyze.io.sources.wyoming import DATETIME_FORMAT
-from aircloumn_analyze.render.style import DisplayConfig
+from aircloumn_analyze.render.style import DisplayConfig, FigureFormat
 
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
-DEFAULT_FIGURE_FORMAT = "png"
+DEFAULT_FIGURE_FORMAT: FigureFormat = "png"
 BOOL_VALUES = {"1": True, "true": True, "yes": True, "on": True, "0": False, "false": False, "no": False, "off": False}
+_Choice = TypeVar("_Choice", bound=str)
 
 
 class OptionError(ValueError):
@@ -81,13 +83,15 @@ def _int(values: Mapping[str, str], key: str, default: int) -> int:
     return int(value)
 
 
-def _choice(values: Mapping[str, str], key: str, allowed: tuple[str, ...], default: str) -> str:
+def _choice(values: Mapping[str, str], key: str, allowed: tuple[_Choice, ...], default: _Choice) -> _Choice:
+    """返回命中的登记项（保留 Literal 类型）或默认值。"""
     raw = _pick(values, key)
     if raw is None:
         return default
-    if raw not in allowed:
-        raise OptionError(key, raw, "/".join(allowed))
-    return raw
+    for item in allowed:
+        if item == raw:
+            return item
+    raise OptionError(key, raw, "/".join(allowed))
 
 
 def _storm_motion(values: Mapping[str, str]) -> tuple[str, float | None, float | None]:
@@ -117,23 +121,22 @@ def parse_nominal_time(text: str | None) -> dt.datetime | None:
 
 
 def build_display(values: Mapping[str, str]) -> DisplayConfig:
-    kwargs = {
-        "wind_unit": _choice(values, "wind_unit", ("m/s", "kt", "km/h"), "m/s"),
-        "height_unit": _choice(values, "height_unit", ("m", "ft"), "m"),
-        "barb_preset": _choice(values, "barb", ("ms_20_4_2", "kt_50_10_5"), "ms_20_4_2"),
-        "lang": _choice(values, "lang", ("zh", "en"), "zh"),
-        "dpi": _int(values, "dpi", 150),
-        "figure_format": _choice(values, "format", ("png", "svg", "pdf"), DEFAULT_FIGURE_FORMAT),
-        "skewt_top_hpa": _float_or(values, "skewt_top_hpa", 100.0),
-        "hodograph_top_km": _float_or(values, "hodograph_top_km", 12.0),
-        "parcel_for_skewt": _choice(values, "parcel", ("sb", "ml", "mu"), "sb"),
-        "show_wetbulb": _bool(values, "show_wetbulb", False),
-        "show_frostpoint": _bool(values, "show_frostpoint", False),
-        "show_corfidi": _bool(values, "show_corfidi", False),
-        "show_critical_angle": _bool(values, "show_critical_angle", False),
-    }
     try:
-        return DisplayConfig(**kwargs)  # type: ignore[arg-type]
+        return DisplayConfig(
+            wind_unit=_choice(values, "wind_unit", ("m/s", "kt", "km/h"), "m/s"),
+            height_unit=_choice(values, "height_unit", ("m", "ft"), "m"),
+            barb_preset=_choice(values, "barb", ("ms_20_4_2", "kt_50_10_5"), "ms_20_4_2"),
+            lang=_choice(values, "lang", ("zh", "en"), "zh"),
+            dpi=_int(values, "dpi", 150),
+            figure_format=_choice(values, "format", ("png", "svg", "pdf"), DEFAULT_FIGURE_FORMAT),
+            skewt_top_hpa=_float_or(values, "skewt_top_hpa", 100.0),
+            hodograph_top_km=_float_or(values, "hodograph_top_km", 12.0),
+            parcel_for_skewt=_choice(values, "parcel", ("sb", "ml", "mu"), "sb"),
+            show_wetbulb=_bool(values, "show_wetbulb", False),
+            show_frostpoint=_bool(values, "show_frostpoint", False),
+            show_corfidi=_bool(values, "show_corfidi", False),
+            show_critical_angle=_bool(values, "show_critical_angle", False),
+        )
     except OptionError:
         raise
     except ValueError as exc:

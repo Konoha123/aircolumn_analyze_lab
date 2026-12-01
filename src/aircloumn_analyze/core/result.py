@@ -52,6 +52,11 @@ def optional(value: float | None, unit: str) -> Value:
     return not_applicable(unit) if value is None else ok(value, unit)
 
 
+def iso_utc(value: dt.datetime) -> str:
+    """03 第 5 节的时间形式：秒精度 ISO 8601，UTC 后缀 Z。"""
+    return value.replace(microsecond=0).isoformat() + "Z"
+
+
 @dataclass(frozen=True)
 class SourceInfo:
     kind: SourceKind
@@ -148,6 +153,14 @@ class Parcels:
     sb: ParcelValues
     ml: ParcelValues
     mu: ParcelValues
+
+    def items(self) -> tuple[tuple[str, ParcelValues], ...]:
+        """按固定顺序列出 (气块名, 气块指标)，供逐气块的表格与标注遍历（AGENTS.md 第 13 节）。"""
+        return (("sb", self.sb), ("ml", self.ml), ("mu", self.mu))
+
+    def by_name(self, name: str) -> ParcelValues | None:
+        """按气块名显式选取；未知名称返回 None。"""
+        return dict(self.items()).get(name)
 
 
 @dataclass(frozen=True)
@@ -262,7 +275,7 @@ def _plain(node: object) -> JSONValue:
     if dataclasses.is_dataclass(node) and not isinstance(node, type):
         return {f.name: _plain(getattr(node, f.name)) for f in dataclasses.fields(node)}
     if isinstance(node, dt.datetime):
-        return node.replace(microsecond=0).isoformat() + "Z"
+        return iso_utc(node)
     if isinstance(node, str):
         return node
     if isinstance(node, (bool, int)) or node is None:

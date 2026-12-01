@@ -60,8 +60,8 @@ def sweat_index(s: Sounding) -> float | None:
     if not thermo.has_level(s, 850.0, 500.0) or not _dewpoint_available(s, 850.0):
         return None
     for level in (850.0, 500.0):
-        for field in ("wind_speed_ms", "wind_dir_deg"):
-            if not np.isfinite(thermo.interp_logp(s.pressure_hpa, getattr(s, field), level)):
+        for profile in (s.wind_speed_ms, s.wind_dir_deg):
+            if not np.isfinite(thermo.interp_logp(s.pressure_hpa, profile, level)):
                 return None
     speed = s.wind_speed_ms * units("m/s")
     direction = s.wind_dir_deg * units("deg")

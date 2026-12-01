@@ -47,12 +47,12 @@ def _rows(s: Sounding, result: AnalysisResult, display: DisplayConfig, lang: str
     rows: list[Row] = []
     add("profile", label(lang, "n_levels"), ok(float(len(s)), ""), "", fmt.KIND_SAME, 0)
     rows.append((label(lang, "profile"), label(lang, "granularity"), s.granularity, ""))
-    for parcel, key in (("sb", "parcel_sb"), ("ml", "parcel_ml"), ("mu", "parcel_mu")):
-        group = getattr(result.parcels, parcel)
-        add("thermodynamics", f"CAPE {label(lang, key)}", group.cape, "J/kg", fmt.KIND_SAME, 0)
-        add("thermodynamics", f"CIN {label(lang, key)}", group.cin, "J/kg", fmt.KIND_SAME, 0)
-        add("thermodynamics", f"LCL {label(lang, key)}", group.lcl_z_agl, "", fmt.KIND_HEIGHT, 0)
-        add("thermodynamics", f"LI {label(lang, key)}", group.li, "K", fmt.KIND_SAME, 1)
+    for parcel, group in result.parcels.items():
+        name = label(lang, f"parcel_{parcel}")
+        add("thermodynamics", f"CAPE {name}", group.cape, "J/kg", fmt.KIND_SAME, 0)
+        add("thermodynamics", f"CIN {name}", group.cin, "J/kg", fmt.KIND_SAME, 0)
+        add("thermodynamics", f"LCL {name}", group.lcl_z_agl, "", fmt.KIND_HEIGHT, 0)
+        add("thermodynamics", f"LI {name}", group.li, "K", fmt.KIND_SAME, 1)
     indices = result.indices
     for name, value, suffix, decimals in (
         ("Showalter", indices.showalter, "K", 1), ("K", indices.k_index, "K", 1), ("VT", indices.vertical_totals, "K", 1),

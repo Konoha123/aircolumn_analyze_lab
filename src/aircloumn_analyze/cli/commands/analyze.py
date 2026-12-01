@@ -179,8 +179,7 @@ def _summary_rows(result: AnalysisResult, display: DisplayConfig, lang: str) -> 
         return (fmt.label(lang, group), name, text, unit, value.status)
 
     rows: list[tuple[str, str, str, str, str]] = []
-    for parcel in ("sb", "ml", "mu"):
-        group = getattr(result.parcels, parcel)
+    for parcel, group in result.parcels.items():
         rows.append(row("thermodynamics", f"CAPE {parcel.upper()}", group.cape, "J/kg", fmt.KIND_SAME, 0))
         rows.append(row("thermodynamics", f"CIN {parcel.upper()}", group.cin, "J/kg", fmt.KIND_SAME, 0))
         rows.append(row("thermodynamics", f"LCL AGL {parcel.upper()}", group.lcl_z_agl, "", fmt.KIND_HEIGHT, 0))

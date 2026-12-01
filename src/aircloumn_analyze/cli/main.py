@@ -14,6 +14,7 @@ from aircloumn_analyze.cli.commands.fetch import add_fetch_parser
 from aircloumn_analyze.core.model import DataValidationError, SoundingError
 
 LOG_FORMAT = "[%(levelname)s] %(message)s"
+LOG_LEVELS: dict[str, int] = {"debug": logging.DEBUG, "info": logging.INFO, "warning": logging.WARNING, "error": logging.ERROR}
 
 
 class _ExitOk(Exception):
@@ -47,7 +48,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command is None:
             parser.print_help()
             return EXIT_USAGE_OR_DATA
-        logging.basicConfig(level=getattr(logging, args.log_level.upper()), format=LOG_FORMAT, stream=sys.stderr)
+        logging.basicConfig(level=LOG_LEVELS[args.log_level], format=LOG_FORMAT, stream=sys.stderr)
         return args.func(args)
     except _ExitOk:
         return EXIT_OK
