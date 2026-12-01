@@ -12,7 +12,7 @@ docs/
 ├── standards/                通用规范（与具体项目无关，不擅自修改）
 │   └── Python 项目 L0–L6 分层验证规范.md
 ├── specs/                    编号规范 01–09（项目自己的“唯一依据”）
-├── references/               研究产出（只增不删，过期内容标注而非删除；规划中，D5 创建）
+├── references/               研究产出（只增不删，过期内容标注而非删除）
 ├── iterations/               迭代轮次状态（R0 起）
 ├── example_csv/              Wyoming CSV 样本，作测试夹具（只读）
 └── reference_values/         金标参考值（规划中，R0 的 M2 创建；只读）
@@ -39,7 +39,7 @@ docs/
 | `iterations/README.md` 与 `iterations/R<n>-*.md` | 每一轮做到哪、提交是什么、验证结果如何 | 查进度、恢复上下文 |
 | `example_csv/`、`reference_values/`、`stations_meta/` | 真实数据与金标 | 写测试、核对数值 |
 
-> 上表中的 `specs/01`–`07`、`specs/09`、`references/` 与 `reference_values/` 目前均为**规划中**，以 `specs/08` 第 3 节的状态为准；创建前请勿引用其内容。
+> 各文件的当前状态以 `specs/08` 第 3 节为准；尚未创建的文件请勿引用其内容。
 
 ## 3. 命名与编号规则
 
