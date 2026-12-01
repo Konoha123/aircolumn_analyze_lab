@@ -1,0 +1,24 @@
+{
+  "source": {
+    "url": "https://weather.uwyo.edu/cgi-bin/sounding_json?datetime=2026-11-30%2000%3A00%3A00",
+    "fetched_utc": "2026-12-01T04:57:21+00:00"
+  },
+  "datetime": "2026-11-30 00:00:00",
+  "station_count": 592,
+  "stations": [
+    {
+      "stationid": "45004",
+      "name": "Kowloon, Hong Kong, China",
+      "lat": 22.31153,
+      "lon": 114.17274,
+      "src": "BUFR"
+    },
+    {
+      "stationid": "48839",
+      "name": "Bach Longvi, Vietnam",
+      "lat": 20.13,
+      "lon": 107.72,
+      "src": "FM35"
+    }
+  ]
+}

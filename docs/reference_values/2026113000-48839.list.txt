@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<HTML>
+<HEAD>
+<TITLE>Wyoming Weather Web</TITLE>
+
+<link rel="stylesheet" href="/resources/weather.css" type="text/css">
+
+</HEAD>
+
+<BODY>
+<link rel="stylesheet" href="/resources/weather.css" type="text/css">
+<div id="masthead">
+<table style="min-width:1005px; max-width:2400px;" width="100%" border="0" 
+  cellpadding="0" cellspacing="0">
+ <tr>
+  <td><div id="logo-container">
+   <img src="/images/uwlogo.png" border="0"></div></td>
+  <td valign="top" align="right">
+   <table>
+    <tr>
+     <td valign="top" align="right"><div id="wywx"><a href="/index.shtml">
+      Wyoming Weather Web</A></div></td>
+    </tr>
+    <tr>
+     <td valign="top" align="right" width="600">
+     <div id="depts">
+      <a href="http://www.uwyo.edu/atsc">Atmospheric Science</A> |
+      <a href="http://www.uwyo.edu/ceas">Engineering and Applied Science</A> |
+      <a href="http://www.uwyo.edu/">UWyo Home</A>
+     </div>
+     </td>
+    </tr>
+   </table>
+  </td>
+ </tr>
+</table>
+</div>
+
+<!-- left menu -->
+<!-- #include virtual="/resources/leftmenu.html" -->
+
+<div id="leftmenu">
+<p>Other data for Station 48839</p>
+<ul>
+<li><a href="/wsgi/sounding?datetime=2026-11-29 00:00:00&id=48839&type=TEXT:LIST&src=FM35">00Z Nov 29 </a></li>
+<li><a href="/wsgi/sounding?datetime=2026-12-01 00:00:00&id=48839&type=TEXT:LIST&src=FM35">00Z Dec 01 </a></li>
+<li><a href="/wsgi/sounding?datetime=2026-11-30 00:00:00&id=48839&type=INDICES&src=FM35">
+              Thermodyamic Indices</a></li>
+<li><a href="/wsgi/sounding?datetime=2026-11-30 00:00:00&id=48839&type=TEXT:AVIATION&src=FM35">
+              Aviation Units</a></li>
+<li><a href="/wsgi/sounding?datetime=2026-11-30 00:00:00&id=48839&type=TEXT:CSV&src=FM35">
+              Comma Separated Values</a></li>
+<li><a href="/wsgi/sounding?datetime=2026-11-30 00:00:00&id=48839&type=PNG:SKEWT&src=FM35">
+              Skew-T PNG image</a></li>
+<li><a href="/wsgi/sounding?datetime=2026-11-30 00:00:00&id=48839&type=PDF:SKEWT&src=FM35">
+              Skew-T PDF file</a></li>
+<li><a href="/wsgi/sounding?datetime=2026-11-30 00:00:00&id=48839&type=PNG:STUVE&src=FM35">
+              Stuve PNG image</a></li>
+<li><a href="/wsgi/sounding?datetime=2026-11-30 00:00:00&id=48839&type=PDF:STUVE&src=FM35">
+              Stuve PDF file</a></li>
+<li><a href="/wsgi/sounding?datetime=2026-11-30 00:00:00&id=48839&type=PNG:STUVE10&src=FM35">
+              Stuve PNG image to 10 hPa</a></li>
+<li><a href="/wsgi/sounding?datetime=2026-11-30 00:00:00&id=48839&type=PDF:STUVE10&src=FM35">
+              Stuve PDF file to 10 hPa</a></li>
+<li><a href="/wsgi/sounding?datetime=2026-11-30 00:00:00&id=48839&type=INVENTORY&src=FM35">
+              Inventory for year</a></li>
+</ul>
+</div>
+<div id="maincolumn">
+<H1>Observations for Station 48839 at 00 UTC 30 Nov 2026</H1>
+<H3>BACH LONGVI, Vietnam</H3>
+
+<style>
+.collapsible {
+  background-color: #777;
+  color: white;
+  cursor: pointer;
+  padding: 8px;
+  width: 100%;
+  border: none;
+  text-align: left;
+  outline: none;
+  font-size: 15px;
+}
+
+.active, .collapsible:hover {
+  background-color: #555;
+}
+
+.collapsible:before {
+  content: "\2212 ";
+  color: white;
+  font-weight: bold;
+  float: left;
+  margin-left: 5px;
+}
+
+.active:before {
+  content: '\002B ';
+}
+
+.content {
+  padding: 0 18px;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.2s ease-out;
+  background-color: #f1f1f1;
+}
+</style>
+<BR/><I>Latitude: 20.130 Longitude: 107.720</I>
+<BR/><BR/>
+<button class="collapsible">Profile</button><div class="content">
+<PRE>
+-----------------------------------------------------------------------------
+   PRES   HGHT   TEMP   DWPT   RELH   MIXR   DRCT   SPED   THTA   THTE   THTV
+    hPa      m      C      C      %   g/kg    deg    m/s      K      K      K 
+-----------------------------------------------------------------------------
+ 1021.0     56   23.4   22.3     94  16.82     75    3.0  294.8  343.1  297.8
+ 1000.0    187   22.8   21.3     91  16.14     80    9.0  295.9  342.5  298.8
+  932.0    797   18.8   17.3     91  13.47    110   11.0  297.9  337.2  300.3
+  925.0    862   18.4   16.9     91  13.20    110   11.0  298.1  336.7  300.5
+  910.0   1002   17.6   16.3     92  12.88    125   10.0  298.7  336.4  301.0
+  872.0   1368   15.4   14.6     95  12.07    128    8.7  300.1  335.6  302.2
+  850.0   1585   14.4   13.8     96  11.75    130    8.0  301.2  336.0  303.3
+  836.0   1724   13.8   13.2     97  11.50    130    8.0  302.0  336.2  304.1
+  803.0   2062   12.2   11.8     97  10.90    150    9.0  303.8  336.5  305.8
+  770.0   2414   10.6   10.3     98  10.29    140    5.0  305.8  336.9  307.6
+  755.0   2579    9.9    9.6     99  10.02    145    5.0  306.7  337.1  308.5
+  733.0   2827    8.7    8.6     99   9.61    210    3.0  308.0  337.4  309.8
+  727.0   2896    8.4    8.3     99   9.50    244    4.5  308.4  337.5  310.2
+  725.0   2919    8.6    7.7     94   9.17    255    5.0  308.9  337.1  310.6
+  718.0   2999    9.4    5.8     78   8.09    258    5.6  310.6  335.8  312.1
+  700.0   3210    7.8    4.9     82   7.79    265    7.0  311.1  335.4  312.6
+  695.0   3269    7.3    4.7     84   7.76    265    8.0  311.2  335.4  312.6
+  669.0   3582    4.6    3.9     95   7.60    248   10.8  311.6  335.3  313.0
+  664.0   3643    6.0    2.2     77   6.78    245   11.3  313.8  335.3  315.1
+  649.0   3831    5.6   -1.0     62   5.50    235   13.0  315.5  333.1  316.5
+  647.0   3856    5.6   -1.4     61   5.35    235   13.0  315.7  332.9  316.7
+  595.0   4533   -0.8   -3.2     84   5.10    240   14.0  315.9  332.4  316.9
+  591.0   4587   -1.3   -3.3     86   5.08    244   13.3  315.9  332.3  316.9
+  587.0   4641   -1.7   -5.1     78   4.46    247   12.6  316.1  330.6  316.9
+  581.0   4724    1.0  -26.0     11   0.79    253   11.5  320.2  323.0  320.3
+  573.0   4835    1.2  -34.8      5   0.35    260   10.0  321.7  323.0  321.7
+  549.0   5178    0.6  -41.4      3   0.19    264    8.6  324.9  325.6  324.9
+  540.0   5309   -0.3  -41.4      3   0.19    265    8.0  325.4  326.1  325.4
+  521.0   5593   -2.3  -41.5      3   0.19    290    7.0  326.4  327.1  326.4
+  511.0   5747   -3.3  -41.5      3   0.20    285    7.0  326.9  327.7  326.9
+  500.0   5920   -4.5  -41.5      4   0.20    280    9.0  327.5  328.3  327.5
+  467.0   6445   -8.5  -40.1      6   0.25    255   12.0  329.0  330.0  329.0
+  413.0   7390  -15.7  -37.7     13   0.36    271   18.3  331.5  332.9  331.5
+  400.0   7630  -17.9  -37.9     16   0.37    275   20.0  331.6  333.1  331.7
+  364.0   8326  -24.7  -40.7     21   0.30    284   23.8  331.6  332.8  331.7
+  362.0   8366  -24.9  -41.7     20   0.27    285   24.0  331.8  332.9  331.9
+  336.0   8905  -27.9  -54.9      6   0.07    281   27.6  334.9  335.2  334.9
+  329.0   9057  -26.7  -61.7      2   0.03    280   28.6  338.6  338.7  338.6
+  300.0   9720  -29.1  -59.1      4   0.04    275   33.0  344.2  344.5  344.3
+  299.0   9744  -29.1  -60.1      3   0.04    274   33.2  344.6  344.8  344.6
+  295.0   9838  -29.9  -60.3      4   0.04    270   34.0  344.7  344.9  344.7
+  254.0  10879  -39.1  -62.8      6   0.03    260   30.0  346.2  346.3  346.2
+  250.0  10990  -40.1  -63.1      7   0.03    260   32.0  346.3  346.5  346.3
+  236.0  11378  -43.3  -62.4     11   0.04    260   37.0  347.2  347.4  347.2
+  216.0  11975  -48.3  -61.3     21   0.05    252   37.0  348.4  348.6  348.4
+  200.0  12480  -52.3  -57.3     55   0.08    245   37.0  349.8  350.2  349.8
+  190.0  12807  -55.1  -60.6     51   0.06    245   39.0  350.4  350.7  350.4
+  180.0  13152  -58.1  -64.1     47   0.04    252   38.3  351.0  351.2  351.0
+  170.0  13510  -59.3  -72.3     18   0.01    259   37.6  354.8  354.9  354.8
+  162.0  13809  -62.0  -71.8     26   0.02    265   37.0  355.2  355.2  355.2
+  160.0  13886  -62.7  -71.7     29   0.02    265   36.2  355.3  355.3  355.3
+  150.0  14280  -66.1  -75.1     28   0.01    265   32.0  356.0  356.1  356.0
+  140.0  14695  -68.7  -79.7     20   0.01    254   29.2  358.6  358.6  358.6
+  136.0  14869  -67.6  -82.6     11   0.00    250   28.0  363.5  363.5  363.5
+  135.0  14913  -67.3  -83.3      9   0.00    250   27.9  364.8  364.8  364.8
+  101.0  16604  -80.3  -85.3     45   0.00    245   24.0  371.3  371.3  371.3
+  100.0  16660  -79.9  -85.9     38   0.00    250   24.0  373.1  373.1  373.1
+   94.0  17011  -79.6  -88.1     25   0.00    250   24.0  380.4  380.4  380.4
+   92.8  17084  -79.5  -88.5     23   0.00    256   25.2  381.9  382.0  381.9
+   92.0  17133  -78.4  -88.2     20   0.00    260   26.0  385.2  385.2  385.2
+   91.0  17196  -76.9  -87.9     17   0.00    263   24.9  389.2  389.3  389.2
+   84.0  17652  -78.4  -88.1     21   0.00    285   17.0  395.1  395.2  395.1
+   82.0  17790  -78.9  -88.1     22   0.00    280   13.0  396.9  396.9  396.9
+   76.2  18208  -80.3  -88.3     27   0.00    246   14.9  402.4  402.4  402.4
+   76.0  18223  -80.3  -88.3     27   0.00    245   15.0  402.8  402.8  402.8
+   70.0  18690  -78.9  -87.9     23   0.00    265   17.0  415.3  415.3  415.3
+   66.0  19023  -79.8  -88.8     23   0.00    235   16.0  420.3  420.4  420.3
+   65.6  19058  -79.9  -88.9     23   0.00    239   16.6  420.9  420.9  420.9
+   64.0  19199  -78.2  -88.8     18   0.00    255   19.0  427.6  427.7  427.6
+   60.9  19484  -74.7  -88.7     11   0.00    270   17.2  441.5  441.5  441.5
+   59.0  19669  -74.0  -89.2      9   0.00    280   16.0  447.0  447.0  447.0
+   55.0  20081  -72.5  -90.1      6   0.00    280   12.0  459.5  459.5  459.5
+   52.0  20410  -71.3  -90.9      4   0.00    260   11.0  469.7  469.7  469.7
+   50.0  20640  -70.5  -91.5      4   0.00    285   11.0  476.9  477.0  476.9
+   49.0  20760  -70.3  -91.7      3   0.00    290   11.0  480.3  480.3  480.3
+   47.6  20932  -69.9  -91.9      3   0.00    286    9.9  485.1  485.1  485.1
+   44.0  21413  -66.5  -91.3      2   0.00    275    7.0  504.6  504.6  504.6
+   43.0  21554  -65.4  -91.2      2   0.00    245    4.0  510.4  510.4  510.4
+   42.0  21698  -64.4  -91.0      2   0.00    225    5.0  516.4  516.4  516.4
+   41.0  21845  -63.4  -90.8      2   0.00    255   10.0  522.6  522.6  522.6
+   39.0  22150  -61.2  -90.4      1   0.00    255   13.0  535.6  535.6  535.6
+   38.0  22309  -60.0  -90.3      1   0.00    290   11.0  542.5  542.5  542.5
+   37.2  22439  -59.1  -90.1      1   0.00    284    9.0  548.2  548.2  548.2
+   36.0  22644  -60.0  -90.4      1   0.00    275    6.0  551.1  551.1  551.1
+   35.3  22767  -60.5  -90.5      1   0.00    254    6.0  552.8  552.9  552.8
+   34.0  23003  -59.6  -90.3      1   0.00    215    6.0  561.2  561.2  561.2
+   32.0  23384  -58.1  -89.9      1   0.00    255    5.0  575.0  575.0  575.0
+   31.0  23584  -57.3  -89.7      1   0.00    225    2.0  582.3  582.4  582.3
+   30.0  23790  -56.5  -89.5      1   0.01    220    2.0  590.0  590.1  590.0
+   29.0  24006  -55.7  -88.7      1   0.01    245    7.0  598.0  598.1  598.0
+   28.3  24162  -55.1  -88.1      1   0.01    242    5.6  603.8  603.9  603.8
+   28.0  24229  -55.2  -88.1      1   0.01    240    5.0  605.4  605.4  605.4
+   26.0  24700  -55.9  -88.2      1   0.01    155    6.0  616.3  616.4  616.3
+   25.0  24949  -56.3  -88.3      1   0.01    150    8.0  622.1  622.2  622.1
+   22.1  25733  -57.5  -88.5      1   0.01      5    0.3  640.9  641.0  640.9
+   22.0  25762  -57.2  -88.5      1   0.01      0    0.0  642.5  642.6  642.5
+   21.0  26058  -54.6  -88.2      1   0.01     65    5.0  658.9  659.0  658.9
+   20.8  26119  -54.1  -88.1      1   0.01     70    6.0  662.4  662.5  662.4
+   20.0  26370  -55.1  -88.1      1   0.01     90   10.0  666.8  666.9  666.8
+   19.3  26597  -55.5  -88.5      1   0.01     83    6.5  672.4  672.5  672.4
+   19.0  26699  -55.2  -88.4      1   0.01     80    5.0  676.4  676.5  676.4
+   18.0  27049  -54.1  -87.9      1   0.01     90    6.0  690.4  690.5  690.4
+   17.0  27419  -52.9  -87.5      1   0.01     70   11.0  705.5  705.7  705.5
+   16.0  27811  -51.6  -87.0      1   0.01    120    5.0  721.9  722.1  721.9
+   15.0  28229  -50.3  -86.5      1   0.02    115    8.0  739.8  740.0  739.8
+   14.0  28676  -48.9  -85.9      1   0.02     60    7.0  759.3  759.5  759.3
+   13.0  29159  -49.9  -86.3      1   0.02     40   10.0  772.0  772.2  772.0
+   12.0  29681  -51.0  -86.7      1   0.02    355    6.0  786.0  786.2  786.0
+   11.1  30190  -52.1  -87.1      1   0.02    342    5.1  799.8  800.0  799.8
+   11.0  30249  -51.9  -87.1      1   0.02    340    5.0  802.7  802.9  802.7
+   10.0  30870  -49.5  -87.5      1   0.02    200    5.0  833.7  834.0  833.7
+    7.0  33216  -47.5  -86.4      0   0.04    235   19.0  931.2  931.7  931.2
+    6.7  33505  -47.3  -86.3      0   0.04                943.9  944.5  944.0
+</PRE></div>
+<button class="collapsible">Indicies</button><div class="content">
+<H3>Sounding Indices</H3>
+<TABLE>
+<TR>
+  <TD>SLAT</TD>
+  <TD>Station Latitude</TD>
+  <TD style="text-align: right;">20.13</TD>
+  <TD>degrees_north</TD>
+</TR>
+<TR>
+  <TD>SLON</TD>
+  <TD>Station Longitude</TD>
+  <TD style="text-align: right;">107.72</TD>
+  <TD>degrees_east</TD>
+</TR>
+<TR>
+  <TD>SELV</TD>
+  <TD>Station Elevation</TD>
+  <TD style="text-align: right;">56</TD>
+  <TD>meter</TD>
+</TR>
+<TR>
+  <TD>SHOW</TD>
+  <TD>Showalter Index</TD>
+  <TD style="text-align: right;">4.0</TD>
+  <TD>delta_degree_Celsius</TD>
+</TR>
+<TR>
+  <TD>LFVT</TD>
+  <TD>Virtual Lifted Index</TD>
+  <TD style="text-align: right;">0.2</TD>
+  <TD>delta_degree_Celsius</TD>
+</TR>
+<TR>
+  <TD>SWET</TD>
+  <TD>SWEAT Index</TD>
+  <TD style="text-align: right;">278.1</TD>
+  <TD>dimensionless</TD>
+</TR>
+<TR>
+  <TD>KINX</TD>
+  <TD>K Index</TD>
+  <TD style="text-align: right;">29.8</TD>
+  <TD>degree_Celsius</TD>
+</TR>
+<TR>
+  <TD>CTOT</TD>
+  <TD>Cross Totals</TD>
+  <TD style="text-align: right;">18.3</TD>
+  <TD>delta_degree_Celsius</TD>
+</TR>
+<TR>
+  <TD>VTOT</TD>
+  <TD>Vertical Totals</TD>
+  <TD style="text-align: right;">18.9</TD>
+  <TD>delta_degree_Celsius</TD>
+</TR>
+<TR>
+  <TD>TOTL</TD>
+  <TD>Total Totals</TD>
+  <TD style="text-align: right;">37.2</TD>
+  <TD>delta_degree_Celsius</TD>
+</TR>
+<TR>
+  <TD>DCAPE</TD>
+  <TD>Downward CAPE</TD>
+  <TD style="text-align: right;">962.5</TD>
+  <TD>joule / kilogram</TD>
+</TR>
+<TR>
+  <TD>MUCAPE</TD>
+  <TD>Most Unstable CAPE</TD>
+  <TD style="text-align: right;">137.9</TD>
+  <TD>joule / kilogram</TD>
+</TR>
+<TR>
+  <TD>MUCIN</TD>
+  <TD>Most Unstable CIN</TD>
+  <TD style="text-align: right;">0</TD>
+  <TD>joule / kilogram</TD>
+</TR>
+<TR>
+  <TD>LCLP</TD>
+  <TD>Lifted Condensation Level</TD>
+  <TD style="text-align: right;">969.0</TD>
+  <TD>hectopascal</TD>
+</TR>
+<TR>
+  <TD>LCLT</TD>
+  <TD>Temperature of the Lifted Condensation Level</TD>
+  <TD style="text-align: right;">20.4</TD>
+  <TD>degree_Celsius</TD>
+</TR>
+<TR>
+  <TD>LCLZ</TD>
+  <TD>Height of the Lifted Condensation Level</TD>
+  <TD style="text-align: right;">459.0</TD>
+  <TD>meter</TD>
+</TR>
+<TR>
+  <TD>CCLP</TD>
+  <TD>Convective Condensation Level</TD>
+  <TD style="text-align: right;">949.1</TD>
+  <TD>hectopascal</TD>
+</TR>
+<TR>
+  <TD>CCLT</TD>
+  <TD>Temperature of the Convective Condensation Level</TD>
+  <TD style="text-align: right;">20.0</TD>
+  <TD>degree_Celsius</TD>
+</TR>
+<TR>
+  <TD>CCLC</TD>
+  <TD>Convective Temperature</TD>
+  <TD style="text-align: right;">26.2</TD>
+  <TD>degree_Celsius</TD>
+</TR>
+<TR>
+  <TD>PWAT</TD>
+  <TD>Precipitable Water</TD>
+  <TD style="text-align: right;">47.8</TD>
+  <TD>millimeter</TD>
+</TR>
+</TABLE>
+</div>
+<P>Description of the <A HREF="/upperair/sounding_columns.html">columns</A>
+
+<script>
+var coll = document.getElementsByClassName("collapsible");
+var i;
+
+for (i = 0; i < coll.length; i++) {
+  coll[i].addEventListener("click", function() {
+    this.classList.toggle("active");
+    var content = this.nextElementSibling;
+    if (content.style.maxHeight){
+      content.style.maxHeight = null;
+    } else {
+      content.style.maxHeight = content.scrollHeight + "px";
+    } 
+  });
+  var content = coll[i].nextElementSibling;
+  content.style.maxHeight = content.scrollHeight + "px";
+}
+</script>
+
+<div id="footer">
+<p/>
+<HR SIZE="1">
+<I>Interested in graduate studies in atmospheric science?
+Check out our program at the
+<a href="https://www.uwyo.edu/atsc/howtoapply/"
+target=_top>University of Wyoming
+</a></I>
+<HR SIZE="1">
+Contributions to support this server may be made to the 
+<a href="https://www.givecampus.com/campaigns/84169/donations/new">
+University of Wyoming Foundation</a>
+<HR SIZE="1"><FONT SIZE="-1">
+Questions about the weather data provided by this site can be
+addressed to <A HREF="mailto:ldoolman@uwyo.edu">
+Larry Oolman (ldoolman@uwyo.edu)</A></FONT>
+<HR SIZE="1">
+</div>
+
+</div>
+</BODY>
+</HTML>

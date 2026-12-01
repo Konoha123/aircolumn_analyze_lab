@@ -1,0 +1,115 @@
+{
+  "schema": "aircloumn-analyze/reference-values/indices@1",
+  "source": {
+    "kind": "wyoming",
+    "type": "INDICES",
+    "url": "https://weather.uwyo.edu/wsgi/sounding?datetime=2026-11-30%2000%3A00%3A00&id=45004&src=UNKNOWN&type=INDICES",
+    "station_id": "45004",
+    "datetime_utc": "2026-11-30 00:00:00",
+    "src": "UNKNOWN",
+    "fetched_utc": "2026-12-01T04:55:59+00:00",
+    "user_agent": "aircloumn-analyze/0.1.0 (+docs reference collection; contact via repository)"
+  },
+  "indices": {
+    "SLAT": {
+      "name": "Station Latitude",
+      "value": 22.312,
+      "unit": "degrees_north"
+    },
+    "SLON": {
+      "name": "Station Longitude",
+      "value": 114.173,
+      "unit": "degrees_east"
+    },
+    "SELV": {
+      "name": "Station Elevation",
+      "value": 66.0,
+      "unit": "meter"
+    },
+    "SHOW": {
+      "name": "Showalter Index",
+      "value": 8.8,
+      "unit": "delta_degree_Celsius"
+    },
+    "LFVT": {
+      "name": "Virtual Lifted Index",
+      "value": 7.7,
+      "unit": "delta_degree_Celsius"
+    },
+    "SWET": {
+      "name": "SWEAT Index",
+      "value": 108.6,
+      "unit": "dimensionless"
+    },
+    "KINX": {
+      "name": "K Index",
+      "value": 18.8,
+      "unit": "degree_Celsius"
+    },
+    "CTOT": {
+      "name": "Cross Totals",
+      "value": 14.6,
+      "unit": "delta_degree_Celsius"
+    },
+    "VTOT": {
+      "name": "Vertical Totals",
+      "value": 18.9,
+      "unit": "delta_degree_Celsius"
+    },
+    "TOTL": {
+      "name": "Total Totals",
+      "value": 33.5,
+      "unit": "delta_degree_Celsius"
+    },
+    "DCAPE": {
+      "name": "Downward CAPE",
+      "value": 737.9,
+      "unit": "joule / kilogram"
+    },
+    "MUCAPE": {
+      "name": "Most Unstable CAPE",
+      "value": 0.0,
+      "unit": "joule / kilogram"
+    },
+    "MUCIN": {
+      "name": "Most Unstable CIN",
+      "value": 0.0,
+      "unit": "joule / kilogram"
+    },
+    "LCLP": {
+      "name": "Lifted Condensation Level",
+      "value": 907.0,
+      "unit": "hectopascal"
+    },
+    "LCLT": {
+      "name": "Temperature of the Lifted Condensation Level",
+      "value": 11.9,
+      "unit": "degree_Celsius"
+    },
+    "LCLZ": {
+      "name": "Height of the Lifted Condensation Level",
+      "value": 1039.0,
+      "unit": "meter"
+    },
+    "CCLP": {
+      "name": "Convective Condensation Level",
+      "value": 714.8,
+      "unit": "hectopascal"
+    },
+    "CCLT": {
+      "name": "Temperature of the Convective Condensation Level",
+      "value": 8.3,
+      "unit": "degree_Celsius"
+    },
+    "CCLC": {
+      "name": "Convective Temperature",
+      "value": 38.1,
+      "unit": "degree_Celsius"
+    },
+    "PWAT": {
+      "name": "Precipitable Water",
+      "value": 33.8,
+      "unit": "millimeter"
+    }
+  }
+}
