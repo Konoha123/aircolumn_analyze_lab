@@ -86,7 +86,7 @@
 | L2 | `$PY -m pyright` | 签名/接口/导入变化；提交前 |
 | L3-A | `$PY -m deptry src` | 依赖或 import 变化 |
 | L3-B | `$PY -m pip check` | 依赖或环境变化 |
-| L3-C | `$PY -m importlinter.cli lint-imports`（以实际安装入口为准） | 分层/包结构变化 |
+| L3-C | `$(dirname "$PY")/lint-imports`（即环境内的 `lint-imports` 可执行文件；**不得**用 `python -m importlinter.cli`——它只导入模块、不执行检查并以 0 退出，是假通过） | 分层/包结构变化 |
 | L4 | 独立进程逐个 `import` 核心模块；`$PY -m aircloumn_analyze --help` | 导入路径、包结构、启动流程变化 |
 | L5 | `$PY -m pytest -q`（增量：加相关路径） | 业务逻辑、算法、数据处理变化 |
 | L6 | `$PY -m aircloumn_analyze analyze docs/example_csv/2026113000-45004.csv --out outputs/smoke`（及 API/Web 的真实请求） | 入口、启动配置、依赖升级、发布前 |

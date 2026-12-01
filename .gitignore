@@ -1,2 +1,13 @@
 .idea
 __pycache__
+.pytest_cache
+.ruff_cache
+.mypy_cache
+*.egg-info
+.eggs
+build
+dist
+.venv
+venv
+outputs
+.env

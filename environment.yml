@@ -1,0 +1,11 @@
+name: aircloumn-analyze-env
+channels:
+  - defaults
+dependencies:
+  - python=3.15
+  - pip
+  - pip:
+      - -e .[dev]
+      - numpy>=2.5
+      - matplotlib>=3.11
+      - metpy>=1.7

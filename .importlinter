@@ -1,0 +1,37 @@
+[importlinter]
+root_packages =
+    aircloumn_analyze
+
+[importlinter:contract:layers-cli]
+name = 分层契约（CLI 链）：core < io < render < cli
+type = layers
+layers =
+    aircloumn_analyze.core
+    aircloumn_analyze.io
+    aircloumn_analyze.render
+    aircloumn_analyze.cli
+
+[importlinter:contract:layers-api]
+name = 分层契约（API 链）：core < io < render < api
+type = layers
+layers =
+    aircloumn_analyze.core
+    aircloumn_analyze.io
+    aircloumn_analyze.render
+    aircloumn_analyze.api
+
+[importlinter:contract:no-cli-to-api]
+name = cli 不得导入 api
+type = forbidden
+source_modules =
+    aircloumn_analyze.cli
+forbidden_modules =
+    aircloumn_analyze.api
+
+[importlinter:contract:no-api-to-cli]
+name = api 不得导入 cli
+type = forbidden
+source_modules =
+    aircloumn_analyze.api
+forbidden_modules =
+    aircloumn_analyze.cli

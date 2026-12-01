@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aircloumn-analyze"
+dynamic = ["version"]
+description = "基于 University of Wyoming 探空归档 CSV 计算气象指标并绘制图表"
+readme = "README.md"
+requires-python = ">=3.15"
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9",
+    "ruff>=0.17",
+    "pyright>=1.1.414",
+    "deptry>=0.25",
+    "import-linter>=2.17",
+]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.dynamic]
+version = { attr = "aircloumn_analyze.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib -m 'not network' -ra"
+markers = [
+    "network: 需要真实网络访问（默认 deselect）",
+    "visual: 视觉回归对比",
+]
+
+[tool.ruff]
+target-version = "py315"
+line-length = 120
+src = ["src", "tests"]
+extend-exclude = ["outputs", "docs", "stations_meta"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B"]
+
+[tool.pyright]
+typeCheckingMode = "basic"
+pythonVersion = "3.15"
+include = ["src", "tests"]
+exclude = ["**/__pycache__", "outputs", "docs", "stations_meta"]
+
+[tool.deptry]
+known_first_party = ["aircloumn_analyze"]
+exclude = ["outputs", "docs", "stations_meta", "scripts"]
+
+[tool.deptry.per_rule_ignores]
+DEP002 = [
+    "pytest",
+    "ruff",
+    "pyright",
+    "deptry",
+    "import-linter",
+]
