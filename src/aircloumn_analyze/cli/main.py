@@ -9,7 +9,8 @@ from collections.abc import Sequence
 
 from aircloumn_analyze import __version__
 from aircloumn_analyze.cli.commands import EXIT_OK, EXIT_SOURCE, EXIT_UNEXPECTED, EXIT_USAGE_OR_DATA, UsageError
-from aircloumn_analyze.cli.commands.analyze import add_analyze_parser, run_analyze
+from aircloumn_analyze.cli.commands.analyze import add_analyze_parser
+from aircloumn_analyze.cli.commands.fetch import add_fetch_parser
 from aircloumn_analyze.core.model import DataValidationError, SoundingError
 
 LOG_FORMAT = "[%(levelname)s] %(message)s"
@@ -35,6 +36,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--log-level", choices=("debug", "info", "warning", "error"), default="warning", help="日志级别（写 stderr）")
     subparsers = parser.add_subparsers(dest="command", metavar="<command>")
     add_analyze_parser(subparsers)
+    add_fetch_parser(subparsers)
     return parser
 
 
@@ -46,7 +48,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             parser.print_help()
             return EXIT_USAGE_OR_DATA
         logging.basicConfig(level=getattr(logging, args.log_level.upper()), format=LOG_FORMAT, stream=sys.stderr)
-        return run_analyze(args)
+        return args.func(args)
     except _ExitOk:
         return EXIT_OK
     except UsageError as exc:

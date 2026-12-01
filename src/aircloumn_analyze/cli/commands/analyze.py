@@ -24,19 +24,8 @@ _LOGGER = logging.getLogger(__name__)
 _NOMINAL_TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 
 
-def add_analyze_parser(subparsers) -> None:
-    parser: argparse.ArgumentParser = subparsers.add_parser("analyze", help="分析 Wyoming CSV，输出图片与指标 JSON", description="分析 Wyoming 探空 CSV，输出图片与指标 JSON")
-    parser.add_argument("csv", help="Wyoming CSV 路径；'-' 表示从 stdin 读取")
-    parser.add_argument("--out", default="./outputs", help="输出目录（默认 ./outputs，不存在则创建）")
-    parser.add_argument("--format", choices=("png", "svg", "pdf"), default="png", help="图片格式（默认 png）")
-    parser.add_argument("--figure", action="append", choices=FIGURE_IDS, help="只输出指定 figure_id，可重复；默认全部")
-    parser.add_argument("--no-figures", action="store_true", help="不出图，只输出指标")
-    parser.add_argument("--json-stdout", action="store_true", help="把 AnalysisResult JSON 写到 stdout（不再打印摘要表）")
-    parser.add_argument("--no-json", action="store_true", help="不写 *_indices.json")
-    parser.add_argument("--station-id", help="五位 WMO 站号（默认从文件名解析）")
-    parser.add_argument("--nominal-time", help='UTC 名义时次 "YYYY-MM-DD HH:00:00"（默认从文件名解析）')
-    parser.add_argument("--station-name", help="覆盖站名（默认取 IGRAv2 站表）")
-    parser.add_argument("--elev", type=float, help="地面基准显式覆盖（米）")
+def add_common_options(parser: argparse.ArgumentParser) -> None:
+    """analyze 与 fetch --analyze 共用的显示/分析选项（05 第 2 节）。"""
     parser.add_argument("--wind-unit", choices=("m/s", "kt", "km/h"), default="m/s", help="显示风速单位（默认 m/s）")
     parser.add_argument("--height-unit", choices=("m", "ft"), default="m", help="高度单位（默认 m）")
     parser.add_argument("--barb", choices=("ms_20_4_2", "kt_50_10_5"), default="ms_20_4_2", help="风羽约定（默认 ms_20_4_2）")
@@ -56,10 +45,30 @@ def add_analyze_parser(subparsers) -> None:
         default="bunkers_rm",
         help=f"SRH/SRW 所用的风暴运动：{', '.join(STORM_MOTIONS)}；用户向量写作 U,V（m/s）。默认 bunkers_rm",
     )
+
+
+def add_output_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--format", choices=("png", "svg", "pdf"), default="png", help="图片格式（默认 png）")
+    parser.add_argument("--figure", action="append", choices=FIGURE_IDS, help="只输出指定 figure_id，可重复；默认全部")
+    parser.add_argument("--no-figures", action="store_true", help="不出图，只输出指标")
+    parser.add_argument("--no-json", action="store_true", help="不写 *_indices.json")
+
+
+def add_analyze_parser(subparsers) -> None:
+    parser: argparse.ArgumentParser = subparsers.add_parser("analyze", help="分析 Wyoming CSV，输出图片与指标 JSON", description="分析 Wyoming 探空 CSV，输出图片与指标 JSON")
+    parser.add_argument("csv", help="Wyoming CSV 路径；'-' 表示从 stdin 读取")
+    parser.add_argument("--out", default="./outputs", help="输出目录（默认 ./outputs，不存在则创建）")
+    add_output_options(parser)
+    parser.add_argument("--json-stdout", action="store_true", help="把 AnalysisResult JSON 写到 stdout（不再打印摘要表）")
+    parser.add_argument("--station-id", help="五位 WMO 站号（默认从文件名解析）")
+    parser.add_argument("--nominal-time", help='UTC 名义时次 "YYYY-MM-DD HH:00:00"（默认从文件名解析）')
+    parser.add_argument("--station-name", help="覆盖站名（默认取 IGRAv2 站表）")
+    parser.add_argument("--elev", type=float, help="地面基准显式覆盖（米）")
+    add_common_options(parser)
     parser.set_defaults(func=run_analyze)
 
 
-def _display_config(args: argparse.Namespace) -> DisplayConfig:
+def build_display_config(args: argparse.Namespace) -> DisplayConfig:
     return DisplayConfig(
         wind_unit=args.wind_unit,
         height_unit=args.height_unit,
@@ -75,7 +84,7 @@ def _display_config(args: argparse.Namespace) -> DisplayConfig:
     )
 
 
-def _analysis_options(args: argparse.Namespace) -> AnalysisOptions:
+def build_analysis_options(args: argparse.Namespace) -> AnalysisOptions:
     motion = args.storm_motion
     user_u = user_v = None
     if motion not in STORM_MOTIONS:
@@ -96,6 +105,33 @@ def _analysis_options(args: argparse.Namespace) -> AnalysisOptions:
         storm_motion_u=user_u,
         storm_motion_v=user_v,
     )
+
+
+def write_outputs(
+    sounding: Sounding,
+    result,
+    display: DisplayConfig,
+    out_dir: Path,
+    figure_ids: list[str] | None,
+    write_json: bool,
+) -> list[Path]:
+    """按 02 第 5 节命名写入产物；返回写入的路径。"""
+    stem = output_stem(sounding)
+    written: list[Path] = []
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for figure_id in dict.fromkeys(figure_ids or FIGURE_IDS):
+        fig = render_figure(figure_id, sounding, result, display)
+        try:
+            target = out_dir / f"{stem}_{figure_id}.{display.figure_format}"
+            target.write_bytes(figure_to_bytes(fig, display.figure_format))
+        finally:
+            plt.close(fig)
+        written.append(target)
+    if write_json:
+        json_path = out_dir / f"{stem}_indices.json"
+        json_path.write_text(result.to_json() + "\n", encoding="utf-8")
+        written.append(json_path)
+    return written
 
 
 def _parse_nominal_time(text: str | None) -> datetime | None:
@@ -177,37 +213,20 @@ def _print_summary(result, display: DisplayConfig, lang: str) -> None:
 
 def run_analyze(args: argparse.Namespace) -> int:
     sounding = _load(args)
-    options = _analysis_options(args)
-    display = _display_config(args)
-    lang = display.lang
+    options = build_analysis_options(args)
+    display = build_display_config(args)
     result = analyze(sounding, options)
     for warning in result.warnings:
         print(f"[warn] {warning.code}: {warning.message}", file=sys.stderr)
 
-    stem = output_stem(sounding)
-    written: list[str] = []
-    out_dir = Path(args.out)
+    written: list[Path] = []
     if not (args.no_figures and args.no_json):
-        out_dir.mkdir(parents=True, exist_ok=True)
-    if not args.no_figures:
-        for figure_id in dict.fromkeys(args.figure or FIGURE_IDS):
-            fig = render_figure(figure_id, sounding, result, display)
-            try:
-                target = out_dir / f"{stem}_{figure_id}.{display.figure_format}"
-                target.write_bytes(figure_to_bytes(fig, display.figure_format))
-            finally:
-                plt.close(fig)
-            written.append(str(target))
-    if not args.no_json:
-        json_path = out_dir / f"{stem}_indices.json"
-        json_path.write_text(result.to_json() + "\n", encoding="utf-8")
-        written.append(str(json_path))
-
+        written = write_outputs(sounding, result, display, Path(args.out), None if args.no_figures else args.figure, not args.no_json)
     if args.json_stdout:
         sys.stdout.write(result.to_json() + "\n")
     else:
-        _print_summary(result, display, lang)
+        _print_summary(result, display, display.lang)
     for path in written:
         print(f"输出：{path}", file=sys.stderr)
-    _LOGGER.info("完成：%s", stem)
+    _LOGGER.info("完成：%s", output_stem(sounding))
     return EXIT_OK

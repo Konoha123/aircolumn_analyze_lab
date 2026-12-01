@@ -2,8 +2,8 @@
 
 | 项目 | 内容 |
 |---|---|
-| 文档性质 | 规范（`analyze` 已于 R0/M7 实现并定稿；`fetch` / `list-stations` 于 R0/M8 实现） |
-| 适用 | `src/aircloumn_analyze/cli/`（规划中，R0 的 M7–M8） |
+| 文档性质 | 规范（`analyze` 于 R0/M7、`fetch` / `list-stations` 于 R0/M8 实现并定稿） |
+| 适用 | `src/aircloumn_analyze/cli/`（R0 的 M7–M8 已实现） |
 | 上游 | `docs/specs/02-产品与图表规范.md`（选项与文件命名）；`docs/specs/03-架构与接口规范.md`（调用链与错误模型） |
 | 关联决策 | DEC-07、DEC-10 |
 
@@ -78,23 +78,25 @@ $PY -m aircloumn_analyze analyze docs/example_csv/2026113000-45004.csv --figure 
 
 ---
 
-## 3. `fetch` —— 从 Wyoming 在线拉取（M8）
+## 3. `fetch` —— 从 Wyoming 在线拉取
 
 ```
-python -m aircloumn_analyze fetch --station <ID> --datetime "<YYYY-MM-DD HH:00:00>" [--src {UNKNOWN,BUFR,FM35}] [--out FILE] [--analyze --out-dir DIR]
+python -m aircloumn_analyze fetch [--station <ID> --datetime "<YYYY-MM-DD HH:00:00>" --src {UNKNOWN,BUFR,FM35} --out FILE] [--analyze --out-dir DIR] [<显示/分析选项>]
 python -m aircloumn_analyze fetch list-stations [--datetime "<YYYY-MM-DD HH:00:00>"] [--json]
 ```
+
+`fetch` 自身的选项须写在 `fetch` 之后、子命令 `list-stations` 之前（argparse 的限制）。
 
 | 选项 | 默认 | 说明 |
 |---|---|---|
 | `--station` | 必填 | 五位 WMO 站号 |
-| `--datetime` | 当天 `00:00:00` | UTC 名义时次 |
+| `--datetime` | 当天 `00:00:00`（UTC） | UTC 名义时次，格式 `YYYY-MM-DD HH:00:00`；不合法时退出 2 |
 | `--src` | `UNKNOWN` | 数据源类型 |
 | `--out FILE` | `<YYYYMMDDHH>-<站号>.csv`（当前目录） | 保存路径 |
 | `--analyze` / `--out-dir DIR` | 关 | 拉取后立即执行 `analyze` 的流程（显示选项同第 2 节） |
-| `list-stations` | — | 列出该时次可用站点（站号、站名、经纬度、`src`）；`--json` 输出 JSON |
+| `list-stations` | — | 列出该时次可用站点：stdout 为制表符分隔的 站号 / 站名 / 纬度 / 经度 / `src`，stderr 给出站数与时次；`--json` 输出 JSON 数组 |
 
-行为：按 AGENTS.md 第 11 节的礼仪请求（可识别 `User-Agent`、缓存、503 指数退避、总次数 ≤ 4）；任何上游失败 → 退出 3，并说明是网络不可达、超时、无数据还是限流。
+行为：按 AGENTS.md 第 11 节的礼仪请求（可识别 `User-Agent`、缓存、503 指数退避、总次数 ≤ 4）；拉取 CSV 后再查该时次站点列表以填入 `src`（BUFR/FM35）；`--analyze` 时在内存中直接分析（不重新读取文件），`source.kind = wyoming`，产物写入 `--out-dir`。上游返回 400/404（无该站该时次数据）→ 退出 3 并原样给出 Wyoming 的说明；503 重试耗尽、超时、连接失败 → 退出 3；返回内容不是 CSV → 退出 3。
 
 ---
 
