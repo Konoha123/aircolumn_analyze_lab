@@ -82,9 +82,14 @@
 - 行为：`io.sources.wyoming` 拉取 CSV（缓存 TTL 1 h）→ `load_sounding(source_kind="wyoming")` → `analyze()` → 与 2.2 相同的响应（含 `figures`）。
 - 错误：`404 sounding_not_found`（该站该时次无数据）、`502`、`503`、`504`、`422 data_validation`。
 
-### 2.6 静态前端（M10）
+### 2.6 静态前端
 
-`GET /` 与 `/static/*` → `web/` 目录下的静态文件；`Content-Type` 正确、`200`。
+- `GET /` → `index.html`（`text/html`）；`GET /static/app.js`（`text/javascript`）、`GET /static/style.css`（`text/css`）；缺失资源 → `404 not_found`。静态文件随包分发于 `src/aircloumn_analyze/web/`，无 CDN、无 Node 构建链。
+- 页面结构：输入卡片（“上传 CSV” / “在线拉取”两个页签；可折叠的“显示与分析选项”）、错误提示卡片、结果卡片（标题与元信息、警告列表、四张图、四张指标表）。
+- 行为：上传走 `POST /api/analyze`（选项以表单字段提交）；在线走 `GET /api/soundings/{station_id}`（选项以查询参数提交）；时次输入变化时调用 `GET /api/stations` 填充站点下拉；错误体的 `code / message / details` 原样展示；“仅刷新显示”不重新计算，只按当前显示选项重建图片 URL（`/api/figures/...?lang=...&wind_unit=...`）并重绘指标表的单位。
+- 指标表的字段在前端显式登记（气块 / 稳定度与湿度 / 层次 / 风场），与 03 第 5 节的 JSON 字段一一对应；数值在浏览器端按显示单位换算（与 `render.style` 的换算系数一致）。
+- 深链接：`/?station=45004&datetime=2026-11-30 00:00:00&src=BUFR&wind_unit=kt&dpi=72` 会切到在线页签、预填并自动分析；可带的选项键与 2.2 节同名（DEC-40）。
+- 启动后用浏览器打开 `http://127.0.0.1:<port>/`。
 
 ---
 
@@ -114,8 +119,9 @@
 
 ---
 
-## 5. 定稿标准（M9）
+## 5. 定稿标准
 
 1. 契约测试（`tests/api/test_contract.py`）覆盖本文全部端点、状态码、错误体结构。
 2. OpenAPI 导出与本文逐项核对，差异回写本文并去掉“草案”。
 3. 并发测试：两个线程同时取图均 `200` 且内容非空。
+4. 前端：静态资源路由与契约引用测试（`tests/api/test_static.py`）；无头浏览器端到端（首页加载、深链接自动分析、图片与指标表渲染、错误提示）；用户在真实浏览器中按 R0 轮次文件的清单手工验收。

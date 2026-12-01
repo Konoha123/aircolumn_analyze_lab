@@ -10,6 +10,7 @@ from aircloumn_analyze import __version__
 from aircloumn_analyze.api.errors import install_handlers
 from aircloumn_analyze.api.rendering import AnalysisCache
 from aircloumn_analyze.api.routes import build_router
+from aircloumn_analyze.api.static import build_static_router
 from aircloumn_analyze.io.sources.wyoming import WyomingClient
 
 CORS_ENV = "AIRCLOUMN_CORS_ORIGINS"
@@ -30,6 +31,7 @@ def create_app(wyoming: WyomingClient | None = None, cache_ttl_seconds: float = 
     )
     install_handlers(app)
     app.include_router(build_router(client, cache), prefix="/api")
+    app.include_router(build_static_router())
     app.state.wyoming = client
     app.state.analysis_cache = cache
     _install_cors(app)

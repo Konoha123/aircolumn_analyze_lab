@@ -1,0 +1,125 @@
+:root {
+  --bg: #f5f6f8;
+  --card: #ffffff;
+  --text: #1f2933;
+  --muted: #616e7c;
+  --border: #d9dee3;
+  --primary: #1f6feb;
+  --danger: #b42318;
+  --warn-bg: #fff8e1;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Noto Sans CJK SC", "Droid Sans Fallback", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.5;
+}
+
+.topbar {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.9rem 1.5rem;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar h1 { font-size: 1.25rem; margin: 0; }
+
+main {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.25rem 1.5rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.1rem 1.4rem;
+}
+
+.hidden { display: none !important; }
+.muted { color: var(--muted); font-size: 0.9rem; }
+
+.tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+.tab {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  padding: 0.45rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+.panel { display: none; gap: 1rem; flex-wrap: wrap; }
+.panel.active { display: flex; }
+
+.field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 240px; flex: 1; }
+.field input, .field select, .options-grid input, .options-grid select {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.hint { color: var(--muted); font-size: 0.85rem; margin: 0; width: 100%; }
+
+.actions { display: flex; align-items: center; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap; }
+button.primary, button.secondary {
+  border: none;
+  border-radius: 6px;
+  padding: 0.55rem 1.2rem;
+  font: inherit;
+  cursor: pointer;
+}
+button.primary { background: var(--primary); color: #fff; }
+button.secondary { background: var(--bg); border: 1px solid var(--border); }
+button:disabled { opacity: 0.6; cursor: wait; }
+.status { color: var(--muted); }
+
+.options { margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 0.6rem; }
+.options summary { cursor: pointer; color: var(--muted); }
+.options-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.8rem 1.2rem;
+  margin: 0.8rem 0;
+}
+.options-grid label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; }
+.options-grid label.check { flex-direction: row; align-items: center; gap: 0.4rem; }
+
+.error { border-color: var(--danger); background: #fef3f2; }
+.error h3 { margin: 0 0 0.4rem; color: var(--danger); }
+.error pre { margin: 0; white-space: pre-wrap; font-size: 0.85rem; }
+
+.result-header h2 { margin: 0 0 0.2rem; font-size: 1.15rem; }
+.result-header p { margin: 0; }
+
+.warnings { margin: 0.6rem 0 0; padding-left: 1.2rem; }
+.warnings li { background: var(--warn-bg); border-radius: 4px; padding: 0.15rem 0.5rem; margin-bottom: 0.25rem; font-size: 0.85rem; }
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.figures figure { margin: 0; border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem; background: #fff; }
+.figures img { width: 100%; height: auto; display: block; }
+.figures figcaption { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted); padding-top: 0.4rem; }
+
+.tables { margin-top: 1.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1rem; }
+.tables h3 { margin: 0 0 0.4rem; font-size: 1rem; }
+table.indices { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+table.indices th, table.indices td { border-bottom: 1px solid var(--border); padding: 0.3rem 0.4rem; text-align: left; }
+table.indices td.num { text-align: right; font-variant-numeric: tabular-nums; }
+table.indices td.unit, table.indices th.unit { color: var(--muted); }
+table.indices tr.na td.num { color: var(--muted); }

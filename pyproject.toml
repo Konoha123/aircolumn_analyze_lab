@@ -41,6 +41,9 @@ where = ["src"]
 [tool.setuptools.dynamic]
 version = { attr = "aircloumn_analyze.__version__" }
 
+[tool.setuptools.package-data]
+aircloumn_analyze = ["web/*.html", "web/*.js", "web/*.css"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]

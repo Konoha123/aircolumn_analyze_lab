@@ -2,23 +2,30 @@
 
 基于 [University of Wyoming 探空归档](https://weather.uwyo.edu/upperair/sounding.shtml) 导出的 CSV，计算气象爱好者关心的各类指标并绘制图表（Skew-T、Hodograph、风廓线、指标表）。
 
-> **当前状态**：框架搭建（文档阶段）已完成；开发实现（迭代 R0）尚未启动。仓库中暂无可运行的代码，下面的“快速开始”是规划中的用法。
+> **当前状态**：框架搭建（文档阶段）已完成；开发实现（迭代 R0）的 M1–M10 已实现并通过验证，R0 等待用户对 Web 前端的手工验收。
 
 ## 两阶段
 
 1. **命令行脚本**：输入 Wyoming CSV，输出图片与指标 JSON。
 2. **Web 程序**：FastAPI 后端 + 静态前端；支持上传离线 CSV 与在线拉取 Wyoming 数据两种入口，直接调用第一阶段的同一核心。
 
-## 快速开始（规划中，随 R0 的 M1–M7 落地）
+## 快速开始
 
 ```bash
-# 环境：conda 环境 aircloumn-analyze-env（Python 3.15），见 docs/specs/07
+PY=~/anaconda3/envs/aircloumn-analyze-env/bin/python
+$PY -m pip install -e ".[dev]"            # 环境：conda 环境 aircloumn-analyze-env（Python 3.15），见 docs/specs/07
+bash scripts/verify.sh                    # L0–L5 验证
+
+# 命令行：离线分析 / 在线拉取
 $PY -m aircloumn_analyze analyze docs/example_csv/2026113000-48839.csv --out outputs/smoke
 $PY -m aircloumn_analyze analyze docs/example_csv/2026113000-45004.csv --wind-unit kt --json-stdout
 $PY -m aircloumn_analyze fetch --station 45004 --datetime "2026-11-30 00:00:00" --analyze --out-dir outputs/online
+
+# Web：启动后用浏览器打开 http://127.0.0.1:8000/
+$PY -m uvicorn aircloumn_analyze.api.app:app --port 8000
 ```
 
-完整选项见 `docs/specs/05-CLI规范.md`；HTTP 接口见 `docs/specs/06-API契约草案.md`。
+完整选项见 `docs/specs/05-CLI规范.md`；HTTP 接口见 `docs/specs/06-API契约草案.md`；Web 页面说明见其第 2.6 节。
 
 ## 文档
 
