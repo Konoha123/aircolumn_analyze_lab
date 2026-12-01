@@ -54,6 +54,11 @@ def within_pwat(value: float, reference: float) -> bool:
     return abs(value - reference) <= max(TOLERANCES["pwat_abs"], TOLERANCES["pwat_rel"] * abs(reference))
 
 
+def json_view(result: model.Sounding | object) -> dict:
+    """AnalysisResult 的 JSON 视图（供断言 JSON 形状；业务代码用属性访问）。"""
+    return json.loads(result.to_json())  # type: ignore[attr-defined]
+
+
 def need(value: float | None) -> float:
     """断言可选值存在并收窄类型（供 pyright）。"""
     assert value is not None

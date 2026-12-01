@@ -14,7 +14,7 @@ from aircloumn_analyze.cli.commands import EXIT_OK, UsageError
 from aircloumn_analyze.core.analyze import analyze
 from aircloumn_analyze.core.model import Sounding
 from aircloumn_analyze.core.options import STORM_MOTIONS, AnalysisOptions
-from aircloumn_analyze.core.result import FIGURE_IDS, Value
+from aircloumn_analyze.core.result import FIGURE_IDS, AnalysisResult, Value
 from aircloumn_analyze.io import load_sounding
 from aircloumn_analyze.render import figure_to_bytes, render_figure
 from aircloumn_analyze.render import format as fmt
@@ -109,7 +109,7 @@ def build_analysis_options(args: argparse.Namespace) -> AnalysisOptions:
 
 def write_outputs(
     sounding: Sounding,
-    result,
+    result: AnalysisResult,
     display: DisplayConfig,
     out_dir: Path,
     figure_ids: list[str] | None,
@@ -173,34 +173,35 @@ def output_stem(sounding: Sounding) -> str:
     return f"{station}_{stamp:%Y%m%d%H}"
 
 
-def _summary_rows(result, display: DisplayConfig, lang: str) -> list[tuple[str, str, str, str, str]]:
+def _summary_rows(result: AnalysisResult, display: DisplayConfig, lang: str) -> list[tuple[str, str, str, str, str]]:
     def row(group: str, name: str, value: Value, suffix: str, kind: str, decimals: int) -> tuple[str, str, str, str, str]:
         text, unit = fmt.describe(value, suffix, kind, display, decimals)
         return (fmt.label(lang, group), name, text, unit, value.status)
 
     rows: list[tuple[str, str, str, str, str]] = []
     for parcel in ("sb", "ml", "mu"):
-        group = result.parcels[parcel]
-        for key, name, suffix, kind, decimals in (
-            ("cape", "CAPE", "J/kg", fmt.KIND_SAME, 0), ("cin", "CIN", "J/kg", fmt.KIND_SAME, 0),
-            ("lcl_z_agl", "LCL AGL", "", fmt.KIND_HEIGHT, 0), ("li", "LI", "K", fmt.KIND_SAME, 1),
-        ):
-            rows.append(row("thermodynamics", f"{name} {parcel.upper()}", group[key], suffix, kind, decimals))
-    for key, name, suffix, decimals in (
-        ("showalter", "Showalter", "K", 1), ("k_index", "K", "K", 1), ("total_totals", "TT", "K", 1),
-        ("sweat_index", "SWEAT", "", 1), ("pwat", "PWAT", "mm", 1), ("dcape", "DCAPE", "J/kg", 0),
+        group = getattr(result.parcels, parcel)
+        rows.append(row("thermodynamics", f"CAPE {parcel.upper()}", group.cape, "J/kg", fmt.KIND_SAME, 0))
+        rows.append(row("thermodynamics", f"CIN {parcel.upper()}", group.cin, "J/kg", fmt.KIND_SAME, 0))
+        rows.append(row("thermodynamics", f"LCL AGL {parcel.upper()}", group.lcl_z_agl, "", fmt.KIND_HEIGHT, 0))
+        rows.append(row("thermodynamics", f"LI {parcel.upper()}", group.li, "K", fmt.KIND_SAME, 1))
+    indices = result.indices
+    for name, value, suffix, decimals in (
+        ("Showalter", indices.showalter, "K", 1), ("K", indices.k_index, "K", 1), ("TT", indices.total_totals, "K", 1),
+        ("SWEAT", indices.sweat_index, "", 1), ("PWAT", indices.pwat, "mm", 1), ("DCAPE", indices.dcape, "J/kg", 0),
     ):
-        rows.append(row("thermodynamics", name, result.indices[key], suffix, fmt.KIND_SAME, decimals))
-    for km in ("1km", "3km", "6km", "8km"):
-        rows.append(row("wind_group", f"bulk shear 0–{km[:-2]} km", result.wind["bulk_shear_" + km]["magnitude"], "", fmt.KIND_WIND, 1))
-    for km in ("1km", "3km"):
-        rows.append(row("wind_group", f"SRH 0–{km[:-2]} km", result.wind["srh_" + km]["total"], "m²/s²", fmt.KIND_SAME, 0))
-    rows.append(row("wind_group", "bulk shear effective", result.wind["bulk_shear_effective"]["magnitude"], "", fmt.KIND_WIND, 1))
-    rows.append(row("wind_group", "critical angle", result.wind["critical_angle"], "°", fmt.KIND_SAME, 0))
+        rows.append(row("thermodynamics", name, value, suffix, fmt.KIND_SAME, decimals))
+    wind = result.wind
+    for name, vector in (("0–1", wind.bulk_shear_1km), ("0–3", wind.bulk_shear_3km), ("0–6", wind.bulk_shear_6km), ("0–8", wind.bulk_shear_8km)):
+        rows.append(row("wind_group", f"bulk shear {name} km", vector.magnitude, "", fmt.KIND_WIND, 1))
+    for name, values in (("0–1", wind.srh_1km), ("0–3", wind.srh_3km)):
+        rows.append(row("wind_group", f"SRH {name} km", values.total, "m²/s²", fmt.KIND_SAME, 0))
+    rows.append(row("wind_group", "bulk shear effective", wind.bulk_shear_effective.magnitude, "", fmt.KIND_WIND, 1))
+    rows.append(row("wind_group", "critical angle", wind.critical_angle, "°", fmt.KIND_SAME, 0))
     return rows
 
 
-def _print_summary(result, display: DisplayConfig, lang: str) -> None:
+def _print_summary(result: AnalysisResult, display: DisplayConfig, lang: str) -> None:
     headers = (fmt.label(lang, "group"), fmt.label(lang, "index"), "", fmt.label(lang, "unit"), "status")
     rows = _summary_rows(result, display, lang)
     table = [headers, *rows]

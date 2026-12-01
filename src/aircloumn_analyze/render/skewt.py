@@ -84,27 +84,28 @@ def _draw_levels(ax, s: Sounding, result: AnalysisResult, display: DisplayConfig
     """层次标注使用 y 轴变换（x 为坐标轴分数），避免 Skew-T 的斜交变换把文字推出坐标区。"""
     transform = ax.get_yaxis_transform()
     right = 0.915
-    for key, text_key in (("lcl", "lcl"), ("lfc", "lfc"), ("el", "el"), ("wbz", "wbz")):
-        group = result.levels[key]
-        pressure = group["pressure_hpa"]
-        if pressure.status != "ok" or pressure.value is None:
+    levels = result.levels
+    for level, text_key in ((levels.lcl, "lcl"), (levels.lfc, "lfc"), (levels.el, "el"), (levels.wbz, "wbz")):
+        if level.pressure_hpa.status != "ok" or level.height_m_agl.status != "ok":
             continue
-        agl = fmt.describe(group["height_m_agl"], "", fmt.KIND_HEIGHT, display, 0)[0]
-        ax.axhline(pressure.value, color=COLORS["level"], linewidth=0.8, linestyle=":")
-        ax.text(right, pressure.value, f"{label(lang, text_key)} {pressure.value:.0f} hPa / {agl} {display.height_unit}", transform=transform, ha="right", va="bottom", fontsize=8, color=COLORS["level"], bbox={"facecolor": "white", "alpha": 0.7, "edgecolor": "none", "pad": 1.0})
-    for key, text_key in (("hgt_0c", "zero_isotherm"), ("hgt_m10c", "m10_isotherm"), ("hgt_m20c", "m20_isotherm")):
-        group = result.levels[key]
-        pressure = group["pressure_hpa"]
-        if pressure.status != "ok" or pressure.value is None:
+        assert level.pressure_hpa.value is not None and level.height_m_agl.value is not None
+        agl = fmt.describe(level.height_m_agl, "", fmt.KIND_HEIGHT, display, 0)[0]
+        ax.axhline(level.pressure_hpa.value, color=COLORS["level"], linewidth=0.8, linestyle=":")
+        box = {"facecolor": "white", "alpha": 0.7, "edgecolor": "none", "pad": 1.0}
+        ax.text(right, level.pressure_hpa.value, f"{label(lang, text_key)} {level.pressure_hpa.value:.0f} hPa / {agl} {display.height_unit}", transform=transform, ha="right", va="bottom", fontsize=8, color=COLORS["level"], bbox=box)
+    for level, text_key in ((levels.hgt_0c, "zero_isotherm"), (levels.hgt_m10c, "m10_isotherm"), (levels.hgt_m20c, "m20_isotherm")):
+        if level.pressure_hpa.status != "ok" or level.height_m_agl.status != "ok":
             continue
-        agl = fmt.describe(group["height_m_agl"], "", fmt.KIND_HEIGHT, display, 0)[0]
-        ax.axhline(pressure.value, color=COLORS["level"], linewidth=0.5, linestyle="--")
-        ax.text(0.015, pressure.value, f"{label(lang, text_key)} {agl} {display.height_unit}", transform=transform, ha="left", va="bottom", fontsize=7.5, color=COLORS["level"], bbox={"facecolor": "white", "alpha": 0.7, "edgecolor": "none", "pad": 1.0})
-    eil = result.wind.get("effective_inflow_layer", {})
-    bottom, top = eil.get("bottom_pressure_hpa"), eil.get("top_pressure_hpa")
-    if bottom is not None and top is not None and bottom.status == "ok" and top.status == "ok" and bottom.value and top.value:
-        ax.plot([0.935, 0.935], [bottom.value, top.value], transform=transform, color=COLORS["eil"], linewidth=5, solid_capstyle="butt")
-        ax.text(0.95, 0.5 * (bottom.value + top.value), label(lang, "effective_inflow_layer"), transform=transform, ha="center", va="center", rotation=90, fontsize=7, color=COLORS["eil"], clip_on=True)
+        assert level.pressure_hpa.value is not None and level.height_m_agl.value is not None
+        agl = fmt.describe(level.height_m_agl, "", fmt.KIND_HEIGHT, display, 0)[0]
+        ax.axhline(level.pressure_hpa.value, color=COLORS["level"], linewidth=0.5, linestyle="--")
+        ax.text(0.015, level.pressure_hpa.value, f"{label(lang, text_key)} {agl} {display.height_unit}", transform=transform, ha="left", va="bottom", fontsize=7.5, color=COLORS["level"], bbox={"facecolor": "white", "alpha": 0.7, "edgecolor": "none", "pad": 1.0})
+    eil = result.wind.effective_inflow_layer
+    if eil.bottom_pressure_hpa.status == "ok" and eil.top_pressure_hpa.status == "ok":
+        assert eil.bottom_pressure_hpa.value is not None and eil.top_pressure_hpa.value is not None
+        bottom, top = eil.bottom_pressure_hpa.value, eil.top_pressure_hpa.value
+        ax.plot([0.935, 0.935], [bottom, top], transform=transform, color=COLORS["eil"], linewidth=5, solid_capstyle="butt")
+        ax.text(0.95, 0.5 * (bottom + top), label(lang, "effective_inflow_layer"), transform=transform, ha="center", va="center", rotation=90, fontsize=7, color=COLORS["eil"], clip_on=True)
 
 
 def _draw_barbs(skew: SkewT, s: Sounding, display: DisplayConfig) -> None:
@@ -130,21 +131,19 @@ def _draw_barbs(skew: SkewT, s: Sounding, display: DisplayConfig) -> None:
 def _draw_indices_box(ax, result: AnalysisResult, display: DisplayConfig, lang: str) -> None:
     lines = []
     for parcel in ("sb", "ml", "mu"):
-        group = result.parcels[parcel]
-        cape = fmt.describe(group["cape"], "", fmt.KIND_SAME, display, 0)[0]
-        cin_value = group["cin"].value
-        cin_text = label(lang, "not_available") if cin_value is None else f"{abs(cin_value):.0f}"
-        lcl = fmt.describe(group["lcl_z_agl"], "", fmt.KIND_HEIGHT, display, 0)[0]
+        group = getattr(result.parcels, parcel)
+        cape = fmt.describe(group.cape, "", fmt.KIND_SAME, display, 0)[0]
+        cin_text = label(lang, "not_available") if group.cin.value is None else f"{abs(group.cin.value):.0f}"
+        lcl = fmt.describe(group.lcl_z_agl, "", fmt.KIND_HEIGHT, display, 0)[0]
         lines.append(f"{parcel.upper():<4s} {label(lang, 'parcel_' + parcel)}  CAPE {cape:>5s}  CIN {cin_text:>4s} J/kg  LCL {lcl:>5s} {display.height_unit}")
-    li = fmt.describe(result.parcels["sb"]["li"], "", fmt.KIND_SAME, display, 1)[0]
-    k = fmt.describe(result.indices["k_index"], "", fmt.KIND_SAME, display, 1)[0]
-    tt = fmt.describe(result.indices["total_totals"], "", fmt.KIND_SAME, display, 1)[0]
-    pwat = fmt.describe(result.indices["pwat"], "", fmt.KIND_SAME, display, 1)[0]
+    li = fmt.describe(result.parcels.sb.li, "", fmt.KIND_SAME, display, 1)[0]
+    k = fmt.describe(result.indices.k_index, "", fmt.KIND_SAME, display, 1)[0]
+    tt = fmt.describe(result.indices.total_totals, "", fmt.KIND_SAME, display, 1)[0]
+    pwat = fmt.describe(result.indices.pwat, "", fmt.KIND_SAME, display, 1)[0]
     lines.append(f"{label(lang, 'li')} {li}  K {k}  TT {tt}  PWAT {pwat} mm")
-    shear = result.wind.get("bulk_shear_6km", {})
-    srh = result.wind.get("srh_1km", {})
-    if "magnitude" in shear:
-        lines.append(f"{'6 km ' + label(lang, 'bulk_shear')} {fmt.describe(shear['magnitude'], '', fmt.KIND_WIND, display, 1)[0]} {display.wind_unit}   1 km SRH {fmt.describe(srh['total'], '', fmt.KIND_SAME, display, 0)[0]} m²/s²")
+    shear = fmt.describe(result.wind.bulk_shear_6km.magnitude, "", fmt.KIND_WIND, display, 1)[0]
+    srh = fmt.describe(result.wind.srh_1km.total, "", fmt.KIND_SAME, display, 0)[0]
+    lines.append(f"6 km {label(lang, 'bulk_shear')} {shear} {display.wind_unit}   1 km SRH {srh} m²/s²")
     ax.text(
         0.015,
         0.985,

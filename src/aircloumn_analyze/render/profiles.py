@@ -39,11 +39,12 @@ def build_wind_profile(s: Sounding, result: AnalysisResult, display: DisplayConf
     ax.set_xlabel(f"{label(lang, 'wind_speed')} ({display.wind_unit})")
     ax.set_ylabel(f"{label(lang, 'height_agl')} ({display.height_unit})")
     ax.grid(True, color="#e5e5e5")
-    lines = []
-    for key, name in (("bulk_shear_1km", "1 km"), ("bulk_shear_6km", "6 km")):
-        magnitude = result.wind[key]["magnitude"]
-        lines.append(f"{name} {label(lang, 'bulk_shear')} {fmt.describe(magnitude, '', fmt.KIND_WIND, display, 1)[0]} {display.wind_unit}")
-    lines.append(f"0–6 km {label(lang, 'mean_wind')} {fmt.describe(result.wind['mean_wind_0_6km']['magnitude'], '', fmt.KIND_WIND, display, 1)[0]} {display.wind_unit}")
+    wind = result.wind
+    lines = [
+        f"1 km {label(lang, 'bulk_shear')} {fmt.describe(wind.bulk_shear_1km.magnitude, '', fmt.KIND_WIND, display, 1)[0]} {display.wind_unit}",
+        f"6 km {label(lang, 'bulk_shear')} {fmt.describe(wind.bulk_shear_6km.magnitude, '', fmt.KIND_WIND, display, 1)[0]} {display.wind_unit}",
+        f"0–6 km {label(lang, 'mean_wind')} {fmt.describe(wind.mean_wind_0_6km.magnitude, '', fmt.KIND_WIND, display, 1)[0]} {display.wind_unit}",
+    ]
     ax.text(0.98, 0.02, "\n".join(lines), transform=ax.transAxes, ha="right", va="bottom", fontsize=9, bbox={"facecolor": "white", "alpha": 0.75, "edgecolor": "#cccccc"})
     fig.suptitle(build_title(s, display, label(lang, "wind_profile_title")), fontsize=10, y=0.985)
     return fig

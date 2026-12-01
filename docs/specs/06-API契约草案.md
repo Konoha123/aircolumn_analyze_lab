@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 文档性质 | 规范草案（M9 实现前必须存在；M9 以 FastAPI 的 OpenAPI 与契约测试定稿后去掉“草案”，登记 08） |
+| 文档性质 | 规范（已定稿：R0/M9 以 FastAPI 的 OpenAPI 与契约测试核对一致；文件名保留原编号与名称） |
 | 适用 | `src/aircloumn_analyze/api/`（规划中，R0 的 M9）与 `web/`（M10） |
 | 上游 | `docs/specs/03-架构与接口规范.md`（JSON 结构、错误模型、渲染锁）；`docs/specs/02-产品与图表规范.md`（选项） |
 | 关联决策 | DEC-05、DEC-06、DEC-12 |
@@ -15,10 +15,14 @@
 - 前缀：`/api`；版本通过 JSON 的 `schema_version` 表达；破坏性变更时另开 `/api/v2`。
 - 请求体上限 20 MB；超出 → `413 payload_too_large`。
 - 显示/分析选项在所有端点中**同名**（`snake_case`），取值与默认值同 05（`wind_unit`、`height_unit`、`barb`、`lang`、`dpi`、`format`、`parcel`、`skewt_top_hpa`、`hodograph_top_km`、`virtual_correction`、`elev_m`、`storm_motion` …）。
-- 时间一律 UTC（DEC-01）；`datetime` 参数格式 `YYYY-MM-DD HH:00:00`。
+- 时间一律 UTC（DEC-01）；`datetime` 参数格式 `YYYY-MM-DD HH:00:00`，`/api/stations` 与 `/api/soundings/{station_id}` 必填，缺失或不合法 → `422 invalid_datetime`。
+- 上传文件名形如 `YYYYMMDDHH-<站号>.csv` 时，站号与名义时次从文件名推断（01 §2.2），显式参数优先。
 - 错误体统一为 `{"error": {"code", "message", "details": []}}`（03 第 6 节）。
 - CORS：默认 `*`，可由环境变量 `AIRCLOUMN_CORS_ORIGINS` 覆盖。
-- OpenAPI 文档：`GET /docs`、`GET /openapi.json`（FastAPI 默认）。本文与 OpenAPI 不一致时以定稿后的 OpenAPI 为准，并回写本文。
+- OpenAPI 文档：`GET /docs`、`GET /openapi.json`（FastAPI 默认，路径共 5 条）。本文与 OpenAPI 不一致时以定稿后的 OpenAPI 为准，并回写本文。
+- 启动：`$PY -m uvicorn aircloumn_analyze.api.app:app --host <host> --port <port>`；应用工厂 `create_app(wyoming=WyomingClient | None, cache_ttl_seconds=600)`。
+- 响应 JSON 与图片均带 `Cache-Control: no-store`。
+- 响应模型在 `api/schemas.py` 中逐字段显式声明（`extra="forbid"`），OpenAPI 的 schema 即字段的权威来源；未在模型中声明的字段不会被返回（AGENTS.md 第 13 节）。
 
 ---
 
@@ -49,7 +53,7 @@
 ]
 ```
 
-`cache_key` 为服务端缓存该次 `Sounding` + `AnalysisResult` 的随机键（LRU，最多 50 条，TTL 600 s），用于后续取图；过期 → `404 cache_expired`。
+`cache_key` 为服务端缓存该次 `Sounding` + `AnalysisResult` 的随机键（LRU，最多 50 条，TTL 600 s），用于后续取图；过期 → `404 cache_expired`。与 CLI 的 `*_indices.json`（03 第 5 节，`figures` 为 id 列表）不同，API 响应的 `figures` 是带 `url` 与 `format` 的对象列表。
 
 错误：`400 missing_file`；`413 payload_too_large`；`422 data_validation`（`details` 含行号与原因）。
 
@@ -88,11 +92,13 @@
 
 | HTTP | `code` | 触发 |
 |---|---|---|
-| 400 | `missing_file` | `POST /api/analyze` 未带文件 |
+| 400 | `missing_file` | `POST /api/analyze` 未带文件字段 `file` |
+| 404 | `not_found` | 路由不存在 |
+| 405 | `method_not_allowed` | 方法不允许 |
 | 404 | `sounding_not_found` | Wyoming 无该站该时次数据 |
 | 404 | `cache_expired` / `figure_not_found` | 取图 |
 | 413 | `payload_too_large` | 请求体 > 20 MB |
-| 422 | `data_validation` / `invalid_datetime` | CSV 校验失败 / 时间格式错误 |
+| 422 | `data_validation` / `invalid_datetime` / `invalid_option` / `invalid_request` | CSV 校验失败 / 时间缺失或格式错误 / 显示与分析选项取值不合法（`details` 给出选项名）/ 请求参数类型不合法 |
 | 502 | `source_unreachable` | Wyoming 连接失败或返回 5xx（非 503） |
 | 503 | `source_rate_limited` | Wyoming 返回 503 且重试耗尽 |
 | 504 | `source_timeout` | 超过 30 s |

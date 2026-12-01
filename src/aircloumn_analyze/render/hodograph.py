@@ -11,7 +11,7 @@ from matplotlib.patches import Circle
 
 from aircloumn_analyze.core import wind as wind_mod
 from aircloumn_analyze.core.model import Sounding
-from aircloumn_analyze.core.result import AnalysisResult
+from aircloumn_analyze.core.result import AnalysisResult, VectorValues
 from aircloumn_analyze.render.common import build_title, effective_language
 from aircloumn_analyze.render.style import WIND_UNIT_FACTOR, DisplayConfig, label
 
@@ -77,30 +77,28 @@ def _draw_rings(ax, extent: float, unit: str) -> None:
     ax.axvline(0.0, color="#dddddd", linewidth=0.6)
 
 
-def _draw_motions(ax, s: Sounding, result: AnalysisResult, display: DisplayConfig, factor: float, lang: str) -> list:
+def _draw_motions(ax, s: Sounding, result: AnalysisResult, display: DisplayConfig, factor: float, lang: str) -> None:
     """风暴运动用图例而非逐点标注，避免与高度标签重叠。"""
     from matplotlib.lines import Line2D
 
     handles: list[Line2D] = []
 
-    def point(group: dict, marker: str, color: str, text: str) -> None:
-        u_value, v_value = group["u"].value, group["v"].value
+    def point(group: VectorValues, marker: str, color: str, text: str) -> None:
+        u_value, v_value = group.u.value, group.v.value
         if u_value is None or v_value is None:
             return
         x, y = u_value * factor, v_value * factor
-        line = ax.plot(x, y, marker=marker, color=color, markersize=8, markeredgewidth=1.5, linestyle="none", label=text)[0]
-        handles.append(line)
+        handles.append(ax.plot(x, y, marker=marker, color=color, markersize=8, markeredgewidth=1.5, linestyle="none", label=text)[0])
 
     wind = result.wind
-    point(wind["storm_motion_rm"], "x", "#d62728", label(lang, "rm"))
-    point(wind["storm_motion_lm"], "x", "#1f77b4", label(lang, "lm"))
-    point(wind["mean_wind_0_6km"], "o", "#000000", label(lang, "mean_wind_short"))
+    point(wind.storm_motion_rm, "x", "#d62728", label(lang, "rm"))
+    point(wind.storm_motion_lm, "x", "#1f77b4", label(lang, "lm"))
+    point(wind.mean_wind_0_6km, "o", "#000000", label(lang, "mean_wind_short"))
     if display.show_corfidi:
-        point(wind["corfidi_up"], "^", "#9467bd", "Corfidi up")
-        point(wind["corfidi_down"], "v", "#9467bd", "Corfidi down")
+        point(wind.corfidi_up, "^", "#9467bd", "Corfidi up")
+        point(wind.corfidi_down, "v", "#9467bd", "Corfidi down")
     if display.show_critical_angle:
         u0, v0 = float(s.u[0]) * factor, float(s.v[0]) * factor
         ax.plot([0.0, u0], [0.0, v0], color="#555555", linewidth=0.8, linestyle=":")
     if handles:
         ax.legend(handles=handles, loc="lower left", fontsize=8, framealpha=0.8)
-    return handles

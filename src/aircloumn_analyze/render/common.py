@@ -34,10 +34,10 @@ def effective_language(display: DisplayConfig) -> str:
 
 def parcel_profile_celsius(s: Sounding, result: AnalysisResult, choice: str) -> np.ndarray | None:
     """02 §4.1：Skew-T 上绘制的气块廓线（℃）；气块不可用时返回 None。"""
-    group = result.parcels.get(choice)
-    if group is None:
+    if choice not in ("sb", "ml", "mu"):
         return None
-    p0, t0, td0 = group["p0"].value, group["t0"].value, group["td0"].value
+    group = getattr(result.parcels, choice)
+    p0, t0, td0 = group.p0.value, group.t0.value, group.td0.value
     if p0 is None or t0 is None or td0 is None:
         return None
     return thermo.parcel_profile(s, p0, t0, td0) - 273.15

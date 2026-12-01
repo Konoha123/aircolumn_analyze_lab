@@ -14,6 +14,10 @@ dependencies = [
     "pint>=0.26",
     "matplotlib>=3.11",
     "httpx>=0.29",
+    "fastapi>=0.165",
+    "pydantic>=2.14",
+    "uvicorn>=0.55",
+    "python-multipart>=0.0.34",
 ]
 
 [project.scripts]
@@ -48,6 +52,7 @@ markers = [
 filterwarnings = [
     "ignore:The interval_contains function was deprecated:matplotlib.MatplotlibDeprecationWarning",
     "ignore:Saturation mixing ratio is undefined:UserWarning",
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
 ]
 
 [tool.ruff]
@@ -76,4 +81,6 @@ DEP002 = [
     "pyright",
     "deptry",
     "import-linter",
+    "uvicorn",
+    "python-multipart",
 ]

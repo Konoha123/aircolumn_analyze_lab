@@ -8,7 +8,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from tests.conftest import truncate_sounding
+from tests.conftest import json_view, truncate_sounding
 from aircloumn_analyze.core import wind as wind_mod
 from aircloumn_analyze.core.analyze import analyze
 from aircloumn_analyze.core.options import AnalysisOptions
@@ -27,7 +27,7 @@ def _iter_values(node, path="$"):
 
 
 def test_to_dict_structure(sounding_48839) -> None:
-    data = analyze(sounding_48839).to_dict()
+    data = json_view(analyze(sounding_48839))
     assert data["schema_version"] == SCHEMA_VERSION
     assert list(data) == [
         "schema_version", "source", "ground", "profile_stats", "levels", "parcels", "indices", "wind", "figures", "options", "warnings",
@@ -62,19 +62,20 @@ def test_to_dict_structure(sounding_48839) -> None:
 
 
 def test_level_groups(sounding_48839) -> None:
-    levels = analyze(sounding_48839).to_dict()["levels"]
+    levels = json_view(analyze(sounding_48839))["levels"]
     assert set(levels) == {
         "surface", "lcl", "lfc", "el", "ccl", "convective_temperature",
-        "hgt_0c", "hgt_m10c", "hgt_m20c", "wbz", "hail_zone", "warm_nose",
+        "hgt_0c", "hgt_m10c", "hgt_m20c", "wbz", "hail_zone_depth", "warm_nose",
     }
     assert levels["warm_nose"]["present"]["value"] == 1.0
-    assert levels["hail_zone"]["depth_m"]["value"] == pytest.approx(3396.6, abs=1.0)
+    assert levels["hail_zone_depth"]["value"] == pytest.approx(3396.6, abs=1.0)
+    assert levels["convective_temperature"] == {"value": pytest.approx(25.2, abs=0.1), "unit": "degC", "status": "ok"}
     assert levels["hgt_m20c"]["height_m_agl"]["value"] > levels["hgt_m10c"]["height_m_agl"]["value"]
     assert levels["lfc"]["pressure_hpa"]["status"] == "ok" and levels["el"]["pressure_hpa"]["status"] == "ok"
 
 
 def test_wind_section_values(sounding_48839, sounding_45004) -> None:
-    wind = analyze(sounding_48839).to_dict()["wind"]
+    wind = json_view(analyze(sounding_48839))["wind"]
     assert wind["bulk_shear_6km"]["magnitude"]["value"] == pytest.approx(12.2, abs=0.1)
     assert wind["storm_motion_rm"]["magnitude"]["value"] == pytest.approx(4.2, abs=0.1)
     assert wind["srh_1km"]["total"]["value"] == pytest.approx(61.9, abs=0.5)
@@ -83,7 +84,7 @@ def test_wind_section_values(sounding_48839, sounding_45004) -> None:
     assert wind["bulk_shear_effective"]["magnitude"]["value"] == pytest.approx(16.3, abs=0.1)
     assert wind["critical_angle"]["value"] == pytest.approx(152.1, abs=0.5)
     assert wind["srh_effective"]["total"]["value"] == pytest.approx(-22.8, abs=0.5)
-    calm = analyze(sounding_45004).to_dict()["wind"]
+    calm = json_view(analyze(sounding_45004))["wind"]
     assert calm["effective_inflow_layer"]["bottom_pressure_hpa"]["status"] == "not_applicable"
     assert calm["srh_effective"]["total"]["status"] == "unavailable"
     assert calm["bulk_shear_effective"]["magnitude"]["status"] == "unavailable"
@@ -95,9 +96,9 @@ def test_wind_section_values(sounding_48839, sounding_45004) -> None:
 
 
 def test_storm_motion_option_changes_srh(sounding_48839) -> None:
-    rm = analyze(sounding_48839, AnalysisOptions()).to_dict()["wind"]
-    lm = analyze(sounding_48839, AnalysisOptions(storm_motion="bunkers_lm")).to_dict()["wind"]
-    user = analyze(sounding_48839, AnalysisOptions(storm_motion="user", storm_motion_u=0.0, storm_motion_v=0.0)).to_dict()["wind"]
+    rm = json_view(analyze(sounding_48839, AnalysisOptions()))["wind"]
+    lm = json_view(analyze(sounding_48839, AnalysisOptions(storm_motion="bunkers_lm")))["wind"]
+    user = json_view(analyze(sounding_48839, AnalysisOptions(storm_motion="user", storm_motion_u=0.0, storm_motion_v=0.0)))["wind"]
     assert rm["srh_1km"]["total"]["value"] != lm["srh_1km"]["total"]["value"]
     expected = wind_mod.storm_relative_helicity(sounding_48839, 0.0, 1000.0, wind_mod.Vector(0.0, 0.0))
     assert expected is not None
@@ -107,12 +108,12 @@ def test_storm_motion_option_changes_srh(sounding_48839) -> None:
 def test_deterministic_and_json_roundtrip(sounding_45004) -> None:
     first = analyze(sounding_45004)
     second = analyze(sounding_45004)
-    assert first.to_dict() == second.to_dict()
-    assert json.loads(first.to_json()) == first.to_dict()
+    assert json_view(first) == json_view(second)
+    assert json.loads(first.to_json()) == json_view(first)
 
 
 def test_no_lfc_statuses(sounding_45004) -> None:
-    parcels = analyze(sounding_45004).to_dict()["parcels"]
+    parcels = json_view(analyze(sounding_45004))["parcels"]
     for name in ("sb", "ml", "mu"):
         assert parcels[name]["lfc_p"]["status"] == "not_applicable"
         assert parcels[name]["el_p"]["status"] == "not_applicable"
@@ -122,7 +123,7 @@ def test_no_lfc_statuses(sounding_45004) -> None:
 
 
 def test_shallow_profile_statuses(sounding_48839) -> None:
-    data = analyze(truncate_sounding(sounding_48839, 550.0)).to_dict()
+    data = json_view(analyze(truncate_sounding(sounding_48839, 550.0)))
     assert data["indices"]["showalter"]["status"] == "unavailable"
     assert data["indices"]["k_index"]["status"] == "unavailable"
     assert data["indices"]["dcape"]["status"] == "unavailable"
@@ -134,7 +135,7 @@ def test_shallow_profile_statuses(sounding_48839) -> None:
 
 def test_dewpoint_missing_statuses(sounding_48839) -> None:
     s = replace(sounding_48839, dewpoint_c=np.full_like(sounding_48839.dewpoint_c, np.nan))
-    data = analyze(s).to_dict()
+    data = json_view(analyze(s))
     assert data["indices"]["pwat"]["status"] == "unavailable"
     assert data["indices"]["dcape"]["status"] == "unavailable"
     assert data["indices"]["vertical_totals"]["status"] == "ok"
@@ -152,7 +153,7 @@ def test_el_above_top_warning_in_result() -> None:
         [25.0, 15.0, 5.0, -5.0, -15.0, -25.0],
         height_m=[0.0, 1000.0, 2000.0, 3000.0, 4000.0, 5000.0],
     )
-    data = analyze(s).to_dict()
+    data = json_view(analyze(s))
     assert "el_above_top" in [w["code"] for w in data["warnings"]]
     assert data["parcels"]["sb"]["el_p"]["value"] == 500.0
     assert data["source"]["station_id"] is None and data["ground"]["source"] == "profile_lowest"
@@ -163,8 +164,8 @@ def test_options_validation_and_effect(sounding_48839) -> None:
         AnalysisOptions(storm_motion="user")
     with pytest.raises(ValueError):
         AnalysisOptions(storm_motion="bogus")
-    plain = analyze(sounding_48839, AnalysisOptions(virtual_correction=False)).to_dict()
+    plain = json_view(analyze(sounding_48839, AnalysisOptions(virtual_correction=False)))
     assert plain["options"]["virtual_correction"] is False
     assert plain["parcels"]["sb"]["cape"]["value"] == pytest.approx(398.8, abs=2.0)
-    to400 = analyze(sounding_48839, AnalysisOptions(pwat_top_hpa=400.0)).to_dict()
+    to400 = json_view(analyze(sounding_48839, AnalysisOptions(pwat_top_hpa=400.0)))
     assert to400["indices"]["pwat"]["value"] < plain["indices"]["pwat"]["value"]

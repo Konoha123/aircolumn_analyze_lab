@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from tests.conftest import load_reference
+from tests.conftest import json_view, load_reference
 from aircloumn_analyze.core import thermo
 from aircloumn_analyze.core.analyze import analyze
 
@@ -16,10 +16,10 @@ REFERENCE_45004 = load_reference("45004")
 @pytest.mark.parametrize(("sounding", "reference"), [("sounding_48839", REFERENCE_48839), ("sounding_45004", REFERENCE_45004)])
 def test_golden_indices_report(sounding, reference, request, capsys) -> None:
     s = request.getfixturevalue(sounding)
-    result = analyze(s)
-    indices = {k: v.value for k, v in result.indices.items()}
-    parcels = {name: {k: v.value for k, v in group.items()} for name, group in result.parcels.items()}
-    levels = {name: {k: v.value for k, v in group.items()} for name, group in result.levels.items()}
+    data = json_view(analyze(s))
+    indices = {k: v["value"] for k, v in data["indices"].items()}
+    parcels = {name: {k: v["value"] for k, v in group.items()} for name, group in data["parcels"].items()}
+    levels = {name: {k: v["value"] for k, v in group.items()} for name, group in data["levels"].items() if "value" not in group}
     report = {
         "SHOW": (indices["showalter"], reference["SHOW"]),
         "KINX": (indices["k_index"], reference["KINX"]),
@@ -32,7 +32,7 @@ def test_golden_indices_report(sounding, reference, request, capsys) -> None:
         "LCLP (sb/ml)": (parcels["sb"]["lcl_p"], parcels["ml"]["lcl_p"]),
         "LCLP (wyoming)": (reference["LCLP"], None),
         "CCLP": (levels["ccl"]["pressure_hpa"], reference["CCLP"]),
-        "CCLC": (levels["convective_temperature"]["temperature_c"], reference["CCLC"]),
+        "CCLC": (data["levels"]["convective_temperature"]["value"], reference["CCLC"]),
         "LI virtual sb": (parcels["sb"]["li"], reference["LFVT"]),
         "CAPE sb/ml": (parcels["sb"]["cape"], parcels["ml"]["cape"]),
         "MUCAPE (wyoming)": (reference["MUCAPE"], None),
@@ -55,7 +55,7 @@ def test_granularity_consistency_45004(sounding_45004, sounding_45004_fm35) -> N
     fm35 = analyze(sounding_45004_fm35)
 
     def value(result, group, key) -> float:
-        v = result.parcels[group][key].value if group else result.indices[key].value
+        v = getattr(getattr(result.parcels, group), key).value if group else getattr(result.indices, key).value
         assert v is not None
         return float(v)
 
