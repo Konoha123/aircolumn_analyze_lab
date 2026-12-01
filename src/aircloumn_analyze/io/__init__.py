@@ -14,12 +14,13 @@ from aircloumn_analyze.io.stations import (
     lookup_wyoming_station,
     resolve_ground,
 )
-from aircloumn_analyze.io.wyoming_csv import infer_nominal_time, parse_filename, parse_wyoming_csv
+from aircloumn_analyze.io.wyoming_csv import infer_nominal_time, infer_source_type, parse_filename, parse_wyoming_csv
 
 __all__ = [
     "StationEntry",
     "StationInfo",
     "infer_nominal_time",
+    "infer_source_type",
     "load_sounding",
     "load_wyoming_snapshot",
     "lookup_station",
@@ -39,12 +40,14 @@ def load_sounding(
     elev_override_m: float | None = None,
     source_kind: model.SourceKind = "upload",
     src: model.SrcType | None = None,
+    infer_src: bool = False,
     stations_path: Path | str | None = None,
     wyoming_snapshot_path: Path | str | None = None,
 ) -> model.Sounding:
     """Wyoming CSV（路径或字节）→ Sounding（03 第 4.3 节）。
 
-    站名/坐标按 显式 > IGRAv2 > Wyoming 快照 解析（DEC-42）；名义时次缺失时由首行时间按就近 3 h 推断（DEC-46）。
+    站名/坐标按 显式 > IGRAv2 > Wyoming 快照 解析（DEC-42）；名义时次缺失时由首行时间按就近 3 h 推断（DEC-46）；
+    `infer_src=True` 且 `src` 为 None 时按粒度推断 `src`（DEC-47）。
     """
     filename: str | None = None
     data: bytes | str
@@ -79,6 +82,9 @@ def load_sounding(
         profile_lowest_m=float(arrays["height_m"][0]),
     )
     height_agl = arrays["height_m"] - ground.elev_m
+    granularity = model.detect_granularity(arrays["time_utc"])
+    if src is None and infer_src:
+        src = infer_source_type(granularity)
 
     return model.Sounding(
         time_utc=arrays["time_utc"],
@@ -98,7 +104,7 @@ def load_sounding(
         v=arrays["v"],
         height_agl_m=height_agl,
         ground=ground,
-        granularity=model.detect_granularity(arrays["time_utc"]),
+        granularity=granularity,
         station_id=station_id,
         station_name=station_name,
         nominal_time_utc=nominal_time_utc,

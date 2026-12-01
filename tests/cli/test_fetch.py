@@ -71,7 +71,15 @@ def test_fetch_analyze_uses_wyoming_source(tmp_path: Path, online, capsys) -> No
     }
     assert (tmp_path / "out" / "45004_2026113000_indices.json").exists()
     paths = [r.url.path for r in online]
-    assert paths.count("/wsgi/sounding") == 1 and paths.count("/cgi-bin/sounding_json") == 1
+    assert paths.count("/wsgi/sounding") == 1 and paths.count("/cgi-bin/sounding_json") == 0
+
+
+def test_fetch_analyze_pinned_src_wins(tmp_path: Path, online, capsys) -> None:
+    from aircloumn_analyze.cli.main import main
+
+    code = main(["fetch", "--station", "45004", "--datetime", WHEN, "--src", "FM35", "--out", str(tmp_path / "y.csv"), "--analyze", "--no-figures", "--json-stdout"])
+    assert code == 0
+    assert json.loads(capsys.readouterr().out)["source"]["src"] == "FM35"
 
 
 def test_fetch_default_filename_and_today(tmp_path: Path, online, monkeypatch: pytest.MonkeyPatch, capsys) -> None:

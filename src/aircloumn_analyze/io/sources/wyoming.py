@@ -107,12 +107,6 @@ class WyomingClient:
         self._stations_cache.put(key, stations)
         return stations
 
-    def station_src(self, station_id: str, when: dt.datetime) -> str | None:
-        for entry in self.list_stations(when):
-            if entry.station_id == station_id:
-                return entry.src
-        return None
-
     def _request(self, path: str, params: dict[str, str], *, accept: str) -> bytes:
         url = BASE_URL + path
         attempts = len(RETRY_DELAYS_SECONDS) + 1

@@ -11,7 +11,7 @@ import pytest
 
 from tests._synthetic import make_sounding, read_rows
 from aircloumn_analyze.core import model
-from aircloumn_analyze.io import infer_nominal_time, load_sounding
+from aircloumn_analyze.io import infer_nominal_time, infer_source_type, load_sounding
 
 
 def test_sounding_invariants_48839(sounding_48839, sample_48839_path) -> None:
@@ -79,6 +79,14 @@ def test_explicit_metadata_overrides_filename(sample_48839_path) -> None:
 def test_infer_nominal_time_nearest_three_hours(launch, expected) -> None:
     hour, minute, second = launch
     assert infer_nominal_time(datetime(2026, 11, 29, hour, minute, second)) == expected
+
+
+def test_infer_source_type(sample_48839_path, sample_45004_path) -> None:
+    assert infer_source_type("highres") == "BUFR" and infer_source_type("coarse") == "FM35"
+    assert load_sounding(sample_48839_path, infer_src=True).src == "FM35"
+    assert load_sounding(sample_45004_path, infer_src=True).src == "BUFR"
+    assert load_sounding(sample_48839_path).src is None
+    assert load_sounding(sample_48839_path, src="FM36", infer_src=True).src == "FM36"
 
 
 def test_station_metadata_precedence_explicit_igra_snapshot(sample_48839_path, tmp_path) -> None:

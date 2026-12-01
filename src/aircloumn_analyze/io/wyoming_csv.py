@@ -87,6 +87,11 @@ def infer_nominal_time(launch: datetime) -> datetime:
     return launch.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(hours=3 * slot)
 
 
+def infer_source_type(granularity: model.Granularity) -> model.SrcType:
+    """DEC-47：按 CSV 粒度推断 Wyoming 数据源类型——highres → BUFR，coarse → FM35（FM36 待核实，02 第 8 节）。"""
+    return "BUFR" if granularity == "highres" else "FM35"
+
+
 def parse_wyoming_csv(
     data: bytes | str,
     *,

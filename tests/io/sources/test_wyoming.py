@@ -113,9 +113,7 @@ def test_list_stations_parses_and_caches() -> None:
     with rec.client() as client:
         stations = client.list_stations(WHEN)
         assert client.list_stations(WHEN) == stations
-        assert client.station_src("45004", WHEN) == "BUFR"
-        assert client.station_src("48839", WHEN) == "FM35"
-        assert client.station_src("00000", WHEN) is None
+        assert not hasattr(client, "station_src")
     assert len(rec.requests) == 1 and rec.requests[0].url.path == STATIONS_PATH
     assert [s.station_id for s in stations] == ["45004", "48839"]
     assert stations[1].name == "Bach Longvi, Vietnam" and stations[1].lat == 20.13

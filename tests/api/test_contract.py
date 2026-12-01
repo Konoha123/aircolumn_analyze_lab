@@ -162,6 +162,22 @@ def test_online_sounding(client: TestClient) -> None:
     _assert_error(client.get("/api/soundings/45004", params={"datetime": WHEN, "parcel": "xx"}), 422, "invalid_option")
 
 
+def test_online_src_inferred_without_station_list() -> None:
+    paths: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        request.read()
+        paths.append(request.url.path)
+        assert not request.url.path.endswith("sounding_json"), "在线分析不得请求站点列表（DEC-47/48）"
+        return httpx.Response(200, content=CSV_45004 if request.url.params.get("id") == "45004" else CSV_48839)
+
+    client = TestClient(create_app(WyomingClient(transport=httpx.MockTransport(handler), sleep=lambda _s: None)))
+    assert client.get("/api/soundings/45004", params={"datetime": WHEN}).json()["source"]["src"] == "BUFR"
+    assert client.get("/api/soundings/48839", params={"datetime": WHEN}).json()["source"]["src"] == "FM35"
+    assert client.get("/api/soundings/45004", params={"datetime": WHEN, "src": "FM35"}).json()["source"]["src"] == "FM35"
+    assert paths == ["/wsgi/sounding"] * 3
+
+
 @pytest.mark.parametrize(
     ("upstream", "status", "code"),
     [

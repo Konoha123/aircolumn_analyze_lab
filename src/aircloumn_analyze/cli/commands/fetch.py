@@ -17,6 +17,7 @@ from aircloumn_analyze.cli.commands.analyze import (
     build_display_config,
     write_outputs,
 )
+from aircloumn_analyze.core import model
 from aircloumn_analyze.core.analyze import analyze
 from aircloumn_analyze.io import load_sounding
 from aircloumn_analyze.io.sources.wyoming import WyomingClient, parse_datetime
@@ -74,7 +75,7 @@ def run_fetch(args: argparse.Namespace) -> int:
     when = _when(args)
     with _client() as client:
         data = client.fetch_csv(args.station, when, args.src)
-        src = client.station_src(args.station, when)
+        pinned: model.SrcType | None = args.src if args.src != "UNKNOWN" else None
     target = Path(args.out) if args.out else Path(f"{when:%Y%m%d%H}-{args.station}.csv")
     target.write_bytes(data)
     print(f"输出：{target}", file=sys.stderr)
@@ -87,7 +88,8 @@ def run_fetch(args: argparse.Namespace) -> int:
         nominal_time_utc=when,
         elev_override_m=None,
         source_kind="wyoming",
-        src=src if src in ("BUFR", "FM35", "FM36") else None,
+        src=pinned,
+        infer_src=pinned is None,
     )
     result = analyze(sounding, build_analysis_options(args))
     for warning in result.warnings:

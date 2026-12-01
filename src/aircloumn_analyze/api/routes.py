@@ -15,6 +15,7 @@ from aircloumn_analyze.api.options import MAX_UPLOAD_BYTES, parse_request_option
 from aircloumn_analyze.api.presenters import analyze_out
 from aircloumn_analyze.api.rendering import MEDIA_TYPES, AnalysisCache, render_bytes
 from aircloumn_analyze.api.schemas import AnalyzeOut, FigureOut, HealthOut, StationOut
+from aircloumn_analyze.core import model
 from aircloumn_analyze.core.analyze import analyze
 from aircloumn_analyze.core.model import Sounding
 from aircloumn_analyze.core.result import FIGURE_IDS, AnalysisResult
@@ -90,7 +91,7 @@ def build_router(wyoming: WyomingClient, cache: AnalysisCache) -> APIRouter:
         if src is None:
             raise ApiError(422, "invalid_option", f"src {raw_src!r} 不合法，应为 UNKNOWN/BUFR/FM35", ["src"])
         data = wyoming.fetch_csv(station_id, when, src)
-        actual_src = wyoming.station_src(station_id, when)
+        pinned: model.SrcType | None = src if src != "UNKNOWN" else None
         s = load_sounding(
             data,
             station_id=options.station_id or station_id,
@@ -98,7 +99,8 @@ def build_router(wyoming: WyomingClient, cache: AnalysisCache) -> APIRouter:
             station_name=options.station_name,
             elev_override_m=options.elev_m,
             source_kind="wyoming",
-            src=actual_src if actual_src in ("BUFR", "FM35", "FM36") else None,
+            src=pinned,
+            infer_src=pinned is None,
         )
         result = analyze(s, options.analysis)
         return _payload(s, result, options.display.figure_format)
