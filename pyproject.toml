@@ -8,7 +8,9 @@ dynamic = ["version"]
 description = "基于 University of Wyoming 探空归档 CSV 计算气象指标并绘制图表"
 readme = "README.md"
 requires-python = ">=3.15"
-dependencies = []
+dependencies = [
+    "numpy>=2.5",
+]
 
 [project.optional-dependencies]
 dev = [
@@ -30,6 +32,7 @@ version = { attr = "aircloumn_analyze.__version__" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "--import-mode=importlib -m 'not network' -ra"
 markers = [
     "network: 需要真实网络访问（默认 deselect）",
