@@ -48,7 +48,6 @@ L4_IMPORTS = (
     "aircloumn_analyze.cli",
     "aircloumn_analyze.api",
 )
-REPORT_FONT_CANDIDATES = ("Microsoft YaHei", "SimHei", "SimSun", "DengXian", "PingFang SC", "Hiragino Sans GB")
 VENDORED_PROBE = Path("stations_meta") / "noaa_igra_v2" / "igra2-station-list.txt"
 INSTALL_HINT = 'pip install -e ".[dev]"'
 
@@ -79,10 +78,10 @@ print(json.dumps(out))
 _FONT_PROBE = (
     "import json; from matplotlib import font_manager; "
     "from aircloumn_analyze.render.style import CJK_FONT_CANDIDATES, resolve_font; "
-    "names = {f.name for f in font_manager.fontManager.ttflist}; extra = %r; "
+    "names = {f.name for f in font_manager.fontManager.ttflist}; "
     "print(json.dumps({'resolved': resolve_font().family, 'cjk_available': resolve_font().cjk_available, "
-    "'project_hits': [c for c in CJK_FONT_CANDIDATES if c in names], 'other_hits': [c for c in extra if c in names]}, ensure_ascii=False))"
-) % (REPORT_FONT_CANDIDATES,)
+    "'hits': [c for c in CJK_FONT_CANDIDATES if c in names]}, ensure_ascii=False))"
+)
 
 
 @dataclass(frozen=True)
@@ -248,9 +247,8 @@ def font_report(py: str) -> str:
     except ValueError:
         return "字体探测输出无法解析"
     resolved = str(data["resolved"])
-    hits = [str(name) for name in data["project_hits"]]
-    others = [str(name) for name in data["other_hits"]]
-    return f"resolve_font()={resolved}（cjk_available={data['cjk_available']}）；07 §7 候选命中={hits or '无'}；其他常见 CJK 字体命中={others or '无'}"
+    hits = [str(name) for name in data["hits"]]
+    return f"resolve_font()={resolved}（cjk_available={data['cjk_available']}）；07 §7 候选命中={hits or '无'}"
 
 
 def git_config(key: str) -> str:

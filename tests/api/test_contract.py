@@ -86,6 +86,19 @@ def test_upload_analyze_full_contract(client: TestClient) -> None:
     assert "wind_missing" in [w["code"] for w in client.post("/api/analyze", files={"file": ("a.csv", CSV_48839)}).json()["warnings"]]
 
 
+def test_upload_warns_when_cjk_font_missing(client: TestClient, force_font) -> None:
+    """DEC-55：无 CJK 字体且 lang=zh 时响应 warnings 含 cjk_font_missing；lang=en 或字体可用时不含。"""
+
+    def codes(body: dict) -> list[str]:
+        return [warning["code"] for warning in body["warnings"]]
+
+    force_font("DejaVu Sans", False)
+    assert "cjk_font_missing" in codes(client.post("/api/analyze", files={"file": ("a.csv", CSV_48839)}).json())
+    assert "cjk_font_missing" not in codes(client.post("/api/analyze", files={"file": ("a.csv", CSV_48839)}, data={"lang": "en"}).json())
+    force_font("Microsoft YaHei", True)
+    assert "cjk_font_missing" not in codes(client.post("/api/analyze", files={"file": ("a.csv", CSV_48839)}).json())
+
+
 def test_upload_options(client: TestClient) -> None:
     response = client.post(
         "/api/analyze",

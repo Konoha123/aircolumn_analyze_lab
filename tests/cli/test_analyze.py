@@ -116,6 +116,22 @@ def test_output_stem_fallbacks(tmp_path: Path, capsys) -> None:
     capsys.readouterr()
 
 
+def test_analyze_warns_when_cjk_font_missing(force_font, tmp_path: Path, capsys) -> None:
+    """DEC-55：无 CJK 字体且 --lang zh 时 stderr 多一条 [warn] cjk_font_missing，JSON 的 warnings 同步；字体可用时不出现。"""
+    force_font("DejaVu Sans", False)
+    assert main(["analyze", str(SAMPLE), "--out", str(tmp_path / "f"), "--no-figures", "--json-stdout"]) == 0
+    captured = capsys.readouterr()
+    assert "[warn] cjk_font_missing:" in captured.err
+    assert "cjk_font_missing" in [warning["code"] for warning in json.loads(captured.out)["warnings"]]
+    assert main(["analyze", str(SAMPLE), "--out", str(tmp_path / "e"), "--no-figures", "--json-stdout", "--lang", "en"]) == 0
+    captured = capsys.readouterr()
+    assert "cjk_font_missing" not in captured.err + captured.out
+    force_font("Noto Sans CJK SC", True)
+    assert main(["analyze", str(SAMPLE), "--out", str(tmp_path / "z"), "--no-figures", "--json-stdout"]) == 0
+    captured = capsys.readouterr()
+    assert "cjk_font_missing" not in captured.err + captured.out
+
+
 def test_analyze_directory_is_usage_error(tmp_path: Path, capsys) -> None:
     """传目录：退出 2 并提示“是目录”（Windows 对目录抛 PermissionError，按路径事实分类，DEC-58）。"""
     assert main(["analyze", str(tmp_path), "--out", str(tmp_path / "o")]) == 2

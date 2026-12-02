@@ -169,3 +169,19 @@ def stations_text() -> str:
 @pytest.fixture(scope="session")
 def stations_path() -> Path:
     return STATIONS_PATH
+
+
+@pytest.fixture
+def force_font(monkeypatch: pytest.MonkeyPatch):
+    """强制字体探测结果：同时替换 render 包与 render.common 各自绑定的 resolve_font（DEC-55 的回退路径在两处被调用）。"""
+
+    def _apply(family: str, cjk_available: bool) -> None:
+        from aircloumn_analyze import render
+        from aircloumn_analyze.render import common
+        from aircloumn_analyze.render.style import FontResolution
+
+        resolution = FontResolution(family=family, cjk_available=cjk_available)
+        monkeypatch.setattr(render, "resolve_font", lambda: resolution)
+        monkeypatch.setattr(common, "resolve_font", lambda: resolution)
+
+    return _apply

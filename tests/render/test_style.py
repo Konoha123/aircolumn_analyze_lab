@@ -8,11 +8,13 @@ from typing import Any
 import numpy as np
 import pytest
 
+from aircloumn_analyze.core.analyze import analyze
 from aircloumn_analyze.core.result import ok, unavailable
 from aircloumn_analyze.render import format as fmt
-from aircloumn_analyze.render.common import barb_levels, build_title, effective_language, parcel_profile_celsius
+from aircloumn_analyze.render.common import barb_levels, build_title, effective_language, parcel_profile_celsius, with_font_warning
 from aircloumn_analyze.render.style import (
     BARB_PRESETS,
+    CJK_FONT_CANDIDATES,
     LABELS,
     DisplayConfig,
     format_value,
@@ -70,6 +72,13 @@ def test_resolve_font_returns_family() -> None:
     assert resolution.family and isinstance(resolution.cjk_available, bool)
 
 
+def test_cjk_font_candidates_are_cross_platform_with_linux_first() -> None:
+    """07 §7 / DEC-55：单一跨平台有序列表，Linux 三款保持在前（Ubuntu 渲染不变）。"""
+    assert CJK_FONT_CANDIDATES[:3] == ("Noto Sans CJK SC", "Droid Sans Fallback", "AR PL UMing CN")
+    assert CJK_FONT_CANDIDATES[3:] == ("Microsoft YaHei", "PingFang SC", "SimHei", "Hiragino Sans GB", "SimSun")
+    assert len(set(CJK_FONT_CANDIDATES)) == len(CJK_FONT_CANDIDATES)
+
+
 def test_build_title(sounding_48839) -> None:
     title = build_title(sounding_48839, DisplayConfig(), "T")
     assert title == "T · 48839 BACH LONG VI (RADIOSONDE)\n名义 2026-11-30 00:00 UTC · 施放 2026-11-29 23:46 UTC · 来源 上传"
@@ -80,6 +89,32 @@ def test_build_title(sounding_48839) -> None:
     assert "src BUFR" in build_title(replace(sounding_48839, src="BUFR", source_kind="wyoming"), DisplayConfig(lang="en"), "T")
     assert effective_language(DisplayConfig(lang="en")) == "en"
     assert effective_language(DisplayConfig(lang="zh")) in ("zh", "en")
+
+
+def test_build_title_falls_back_to_english_without_cjk_font(force_font, sounding_48839) -> None:
+    """DEC-55：无 CJK 字体时标题两行的标签与图名一样回退英文（站名是数据，不翻译）。"""
+    force_font("DejaVu Sans", False)
+    assert effective_language(DisplayConfig()) == "en"
+    assert build_title(sounding_48839, DisplayConfig(), "T") == "T · 48839 BACH LONG VI (RADIOSONDE)\nnominal 2026-11-30 00:00 UTC · launch 2026-11-29 23:46 UTC · src upload"
+    assert build_title(sounding_48839, DisplayConfig(), label(effective_language(DisplayConfig()), "skewt_title")).startswith("Skew-T log-P · 48839")
+    force_font("Microsoft YaHei", True)
+    assert effective_language(DisplayConfig()) == "zh"
+    assert "名义" in build_title(sounding_48839, DisplayConfig(), "T")
+
+
+def test_with_font_warning(force_font, sounding_48839) -> None:
+    """DEC-55：无 CJK 字体且 lang=zh 时追加 cjk_font_missing；其余情形原样返回；重复调用不叠加。"""
+    result = analyze(sounding_48839)
+    force_font("Noto Sans CJK SC", True)
+    assert with_font_warning(result, DisplayConfig()) is result
+    force_font("DejaVu Sans", False)
+    assert with_font_warning(result, DisplayConfig(lang="en")) is result
+    enriched = with_font_warning(result, DisplayConfig())
+    assert enriched.warnings[:-1] == result.warnings
+    last = enriched.warnings[-1]
+    assert last.code == "cjk_font_missing" and last.level_index is None and last.message
+    assert with_font_warning(enriched, DisplayConfig()) is enriched
+    assert '"cjk_font_missing"' in enriched.to_json()
 
 
 def test_barb_levels(sounding_48839, sounding_45004) -> None:

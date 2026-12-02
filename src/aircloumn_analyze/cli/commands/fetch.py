@@ -21,6 +21,7 @@ from aircloumn_analyze.core import model
 from aircloumn_analyze.core.analyze import analyze
 from aircloumn_analyze.io import load_sounding
 from aircloumn_analyze.io.sources.wyoming import WyomingClient, parse_datetime
+from aircloumn_analyze.render import with_font_warning
 
 SRC_CHOICES = ("UNKNOWN", "BUFR", "FM35")
 
@@ -92,9 +93,10 @@ def run_fetch(args: argparse.Namespace) -> int:
         infer_src=pinned is None,
     )
     result = analyze(sounding, build_analysis_options(args))
+    display = build_display_config(args)
+    result = with_font_warning(result, display)
     for warning in result.warnings:
         print(f"[warn] {warning.code}: {warning.message}", file=sys.stderr)
-    display = build_display_config(args)
     written: list[Path] = []
     if not (args.no_figures and args.no_json):
         written = write_outputs(sounding, result, display, Path(args.out_dir), None if args.no_figures else args.figure, not args.no_json)

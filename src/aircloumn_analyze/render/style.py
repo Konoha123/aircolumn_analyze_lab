@@ -20,7 +20,16 @@ BARB_PRESETS: dict[str, tuple[float, float, float, str]] = {
 }
 WIND_LABEL: dict[str, str] = {"m/s": "m/s", "kt": "kt", "km/h": "km/h"}
 
-CJK_FONT_CANDIDATES: tuple[str, ...] = ("Noto Sans CJK SC", "Droid Sans Fallback", "AR PL UMing CN")
+CJK_FONT_CANDIDATES: tuple[str, ...] = (
+    "Noto Sans CJK SC",
+    "Droid Sans Fallback",
+    "AR PL UMing CN",
+    "Microsoft YaHei",
+    "PingFang SC",
+    "SimHei",
+    "Hiragino Sans GB",
+    "SimSun",
+)
 LATIN_FONT_CANDIDATES: tuple[str, ...] = ("DejaVu Sans", "Liberation Sans", "Noto Sans")
 
 LABELS: dict[str, dict[str, str]] = {
@@ -177,7 +186,7 @@ def label(lang: str, key: str) -> str:
 
 @lru_cache(maxsize=1)
 def resolve_font() -> FontResolution:
-    """07 第 7 节的探测顺序；中文字体缺失时回退拉丁字体。"""
+    """07 第 7 节的探测顺序：单一跨平台有序列表（Linux 三款在前，Ubuntu 渲染不变；DEC-55），取第一个可找到的族；均缺失时回退拉丁字体。"""
     from matplotlib import font_manager
 
     for name in CJK_FONT_CANDIDATES:

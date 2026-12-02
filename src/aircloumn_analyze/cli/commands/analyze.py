@@ -16,7 +16,7 @@ from aircloumn_analyze.core.model import Sounding
 from aircloumn_analyze.core.options import STORM_MOTIONS, AnalysisOptions
 from aircloumn_analyze.core.result import FIGURE_IDS, AnalysisResult, Value
 from aircloumn_analyze.io import infer_nominal_time, load_sounding
-from aircloumn_analyze.render import figure_to_bytes, render_figure
+from aircloumn_analyze.render import figure_to_bytes, render_figure, with_font_warning
 from aircloumn_analyze.render import format as fmt
 from aircloumn_analyze.render.style import DisplayConfig
 
@@ -214,6 +214,7 @@ def run_analyze(args: argparse.Namespace) -> int:
     options = build_analysis_options(args)
     display = build_display_config(args)
     result = analyze(sounding, options)
+    result = with_font_warning(result, display)
     for warning in result.warnings:
         print(f"[warn] {warning.code}: {warning.message}", file=sys.stderr)
 

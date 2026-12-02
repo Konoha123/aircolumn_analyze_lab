@@ -2,26 +2,31 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 
-from aircloumn_analyze.core import thermo
+from aircloumn_analyze.core import model, thermo
 from aircloumn_analyze.core.model import Sounding
 from aircloumn_analyze.core.result import AnalysisResult
 from aircloumn_analyze.render.style import DisplayConfig, label, resolve_font
 
 SOURCE_LABEL = {"BUFR": "BUFR", "FM35": "FM35", "FM36": "FM36"}
+CJK_FONT_MISSING_CODE = "cjk_font_missing"
+CJK_FONT_MISSING_MESSAGE = "中文字体缺失：图内标签已切换为英文（07 §7）"
 
 
 def build_title(s: Sounding, display: DisplayConfig, figure_title: str) -> str:
-    """02 第 4 节的两行标题：第一行 `<图名> · <站号> <站名>`，第二行 `名义 <时次> UTC · 施放 <时次> UTC · 来源 <…>`（DEC-44；名义时次缺失时省略该段）。"""
-    station = s.station_id or label(display.lang, "unknown_station")
+    """02 第 4 节的两行标题：第一行 `<图名> · <站号> <站名>`，第二行 `名义 <时次> UTC · 施放 <时次> UTC · 来源 <…>`（DEC-44；名义时次缺失时省略该段）。标签与图名一样经 `effective_language()`：无 CJK 字体时回退英文，站名是数据、不翻译（DEC-55）。"""
+    lang = effective_language(display)
+    station = s.station_id or label(lang, "unknown_station")
     parts = []
-    utc = label(display.lang, "utc")
+    utc = label(lang, "utc")
     if s.nominal_time_utc is not None:
-        parts.append(f"{label(display.lang, 'title_nominal')} {s.nominal_time_utc:%Y-%m-%d %H:%M} {utc}")
-    parts.append(f"{label(display.lang, 'title_launch')} {s.launch_time_utc:%Y-%m-%d %H:%M} {utc}")
-    source = s.src if s.src else label(display.lang, "source_upload")
-    parts.append(f"{label(display.lang, 'title_source')} {SOURCE_LABEL.get(source, source)}")
+        parts.append(f"{label(lang, 'title_nominal')} {s.nominal_time_utc:%Y-%m-%d %H:%M} {utc}")
+    parts.append(f"{label(lang, 'title_launch')} {s.launch_time_utc:%Y-%m-%d %H:%M} {utc}")
+    source = s.src if s.src else label(lang, "source_upload")
+    parts.append(f"{label(lang, 'title_source')} {SOURCE_LABEL.get(source, source)}")
     return f"{figure_title} · {station} {s.station_name}".strip() + "\n" + " · ".join(parts)
 
 
@@ -33,6 +38,15 @@ def font_family() -> str:
 def effective_language(display: DisplayConfig) -> str:
     resolution = resolve_font()
     return display.lang if (display.lang == "en" or resolution.cjk_available) else "en"
+
+
+def with_font_warning(result: AnalysisResult, display: DisplayConfig) -> AnalysisResult:
+    """中文字体缺失且 `lang=zh` 时返回追加了 `cjk_font_missing` 的副本，否则原样返回；由 cli / api 层在 `analyze()` 之后调用（DEC-55）。"""
+    if display.lang == "en" or resolve_font().cjk_available:
+        return result
+    if any(warning.code == CJK_FONT_MISSING_CODE for warning in result.warnings):
+        return result
+    return replace(result, warnings=(*result.warnings, model.Warning(CJK_FONT_MISSING_CODE, CJK_FONT_MISSING_MESSAGE)))
 
 
 def parcel_profile_celsius(s: Sounding, result: AnalysisResult, choice: str) -> np.ndarray | None:

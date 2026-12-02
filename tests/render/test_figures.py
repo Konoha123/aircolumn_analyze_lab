@@ -46,6 +46,26 @@ def test_unknown_figure_id(sounding_48839, results) -> None:
         render_figure("nope", sounding_48839, results["sounding_48839"])
 
 
+def test_render_without_cjk_font_has_no_glyph_warnings(force_font, sounding_48839, results) -> None:
+    """04 §8 / DEC-55：强制无 CJK 字体时四张图的标签全部回退英文，不出现字形告警。"""
+    force_font("DejaVu Sans", False)
+    texts: list[str] = []
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        for figure_id in FIGURE_IDS:
+            fig = render_figure(figure_id, sounding_48839, results["sounding_48839"], DisplayConfig(lang="zh"))
+            try:
+                assert len(figure_to_bytes(fig, "png")) > 1000
+                texts.append(fig.get_suptitle())
+                texts.extend(ax.get_title() for ax in fig.axes)
+                texts.extend(f"{ax.get_xlabel()} {ax.get_ylabel()}" for ax in fig.axes)
+                texts.extend(text.get_text() for ax in fig.axes for text in ax.texts)
+            finally:
+                plt.close(fig)
+    assert [str(w.message) for w in caught if "Glyph" in str(w.message) or "missing from font" in str(w.message)] == []
+    assert not [text for text in texts if any("\u4e00" <= char <= "\u9fff" for char in text)]
+
+
 def test_invalid_format(sounding_48839, results) -> None:
     fig = render_figure("skewt", sounding_48839, results["sounding_48839"])
     try:

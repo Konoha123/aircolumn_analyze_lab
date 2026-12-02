@@ -33,6 +33,8 @@ from aircloumn_analyze.io import load_sounding
 from aircloumn_analyze.io.sources.wyoming import SrcType, StationEntry, WyomingClient, format_datetime
 from aircloumn_analyze.io.stations import WyomingSnapshot, load_wyoming_snapshot
 from aircloumn_analyze.io.wyoming_csv import parse_filename
+from aircloumn_analyze.render import with_font_warning
+from aircloumn_analyze.render.style import DisplayConfig
 
 FIGURE_OVERRIDE_KEYS = ("lang", "wind_unit", "height_unit", "barb", "dpi", "parcel", "show_wetbulb", "show_frostpoint", "show_corfidi", "show_critical_angle")
 _SOURCE_TYPES: dict[str, SrcType] = {"UNKNOWN": "UNKNOWN", "BUFR": "BUFR", "FM35": "FM35"}
@@ -42,9 +44,11 @@ _SNAPSHOT_MISSING = "Wyoming 站点快照缺失或不可读（stations_meta/wyom
 def build_router(wyoming: WyomingClient, cache: AnalysisCache, snapshot_path: Path | str | None = None) -> APIRouter:
     router = APIRouter()
 
-    def _payload(sounding: Sounding, result: AnalysisResult, fmt: str) -> AnalyzeOut:
-        """06 第 2.2 节的响应：逐字段显式映射（api.presenters）+ 带 url 的 figures（DEC-36）。"""
+    def _payload(sounding: Sounding, result: AnalysisResult, display: DisplayConfig) -> AnalyzeOut:
+        """06 第 2.2 节的响应：逐字段显式映射（api.presenters）+ 带 url 的 figures（DEC-36）；中文字体缺失时追加 cjk_font_missing（DEC-55）。"""
+        result = with_font_warning(result, display)
         key = cache.put(sounding, result)
+        fmt = display.figure_format
         figures = [FigureOut(id=fid, url=f"/api/figures/{key}/{fid}.{fmt}", format=fmt) for fid in FIGURE_IDS]
         return analyze_out(result, figures)
 
@@ -72,7 +76,7 @@ def build_router(wyoming: WyomingClient, cache: AnalysisCache, snapshot_path: Pa
             source_kind="upload",
         )
         result = analyze(sounding, options.analysis)
-        return _payload(sounding, result, options.display.figure_format)
+        return _payload(sounding, result, options.display)
 
     @router.get("/figures/{cache_key}/{figure_name}", tags=["figures"])
     async def figure(cache_key: str, figure_name: str, request: Request) -> Response:
@@ -156,7 +160,7 @@ def build_router(wyoming: WyomingClient, cache: AnalysisCache, snapshot_path: Pa
             infer_src=pinned is None,
         )
         result = analyze(s, options.analysis)
-        return _payload(s, result, options.display.figure_format)
+        return _payload(s, result, options.display)
 
     return router
 

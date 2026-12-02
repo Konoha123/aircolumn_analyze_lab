@@ -25,8 +25,9 @@ from aircloumn_analyze.render.profiles import build_wind_profile  # noqa: E402
 from aircloumn_analyze.render.skewt import build_skewt  # noqa: E402
 from aircloumn_analyze.render.style import DisplayConfig, resolve_font  # noqa: E402
 from aircloumn_analyze.render.table import build_indices_table  # noqa: E402
+from aircloumn_analyze.render.common import with_font_warning  # noqa: E402
 
-__all__ = ["FIGURE_IDS", "build_hodograph", "build_indices_table", "build_skewt", "build_wind_profile", "figure_to_bytes", "render_figure"]
+__all__ = ["FIGURE_IDS", "build_hodograph", "build_indices_table", "build_skewt", "build_wind_profile", "figure_to_bytes", "render_figure", "with_font_warning"]
 
 Builder = Callable[[Sounding, AnalysisResult, DisplayConfig], matplotlib.figure.Figure]
 
