@@ -60,6 +60,7 @@
 | `src/aircloumn_analyze/` | 源码包（R0 创建） | 见 03 |
 | `tests/` | 测试与视觉基线（R0 创建） | 见 04 |
 | `scripts/` | 开发脚本（不属于 CLI 子命令，不随包分发；R3/M2 起，DEC-52）：`verify/` 验证脚本（跨平台 `verify.py` 与 bash 薄封装 `verify.sh`）；`vendored/` 采集/刷新入库的第三方原始数据的脚本；说明见 `scripts/README.md` | 新脚本按类别归入子目录并在 `scripts/README.md` 登记；L0/L1 覆盖 |
+| `.gitattributes` | 行尾与二进制属性（R4/M5 起，DEC-57）：全库 `text=auto eol=lf`，PNG 与 vendored 原件 `-text` | 修改须用户授权（仓库配置） |
 | `outputs/` | 运行产物 | 不入库 |
 
 ---
@@ -163,7 +164,7 @@
 - 安装、升级、卸载任何 Python 包或系统软件；创建、替换、删除 conda 环境或修改其 Python 版本。
 - 修改依赖声明、锁文件、`environment.yml`、CI 配置；新增或调整静态检查规则。
 - 访问外部网络（包括 Wyoming、NOAA 等数据源）用于采集或写入数据；只读的公开资料查阅不在此列，但须在报告中说明。
-- `git commit`：文档阶段、R0 与 R3 每个任务/里程碑完成后的路径限定提交已获授权（R3 于 2026-12-02 授权）；`git push`、改写历史、修改 git 配置未获授权。
+- `git commit`：文档阶段、R0、R3 与 R4 每个任务/里程碑完成后的路径限定提交已获授权（R3 于 2026-12-02 授权；R4 于 2026-12-02 授权）；`git push`、改写历史、修改 git 配置未获授权。
 - 修改 `docs/standards/`、`docs/example_csv/`、`stations_meta/` 的内容。
 
 ---

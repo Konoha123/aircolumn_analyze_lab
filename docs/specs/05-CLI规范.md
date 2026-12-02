@@ -5,7 +5,7 @@
 | 文档性质 | 规范（`analyze` 于 R0/M7、`fetch` / `list-stations` 于 R0/M8 实现并定稿） |
 | 适用 | `src/aircloumn_analyze/cli/`（R0 的 M7–M8 已实现） |
 | 上游 | `docs/specs/02-产品与图表规范.md`（选项与文件命名）；`docs/specs/03-架构与接口规范.md`（调用链与错误模型） |
-| 关联决策 | DEC-07、DEC-10 |
+| 关联决策 | DEC-07、DEC-10、DEC-55、DEC-58 |
 
 ---
 
@@ -62,8 +62,8 @@ python -m aircloumn_analyze analyze <csv> [选项]
 
 行为：
 
-1. 读取并解析 CSV（01），构造 `Sounding`；失败 → 退出 2，stderr 打印 `DataValidationError` 消息与行号。
-2. `analyze()` → `AnalysisResult`；所有 warning 以 `[warn] <code>: <message>` 写 stderr。
+1. 读取并解析 CSV（01），构造 `Sounding`；解析失败 → 退出 2，stderr 打印 `DataValidationError` 消息与行号。路径不存在 / 是目录 / 无法读取（权限、占用、路径非法）→ 退出 2，stderr 分别打印 `找不到文件 <路径>` / `<路径> 是目录` / `<路径> 无法读取（<OS 错误文本>）`——按路径事实分类而非异常子类，Windows 对目录抛出的 `PermissionError` 同样归为“是目录”（DEC-58）。
+2. `analyze()` → `AnalysisResult`；中文字体缺失时追加 `cjk_font_missing`（`--lang en` 时不追加，DEC-55）；所有 warning 以 `[warn] <code>: <message>` 写 stderr。
 3. 写文件：`<out>/<站号>_<YYYYMMDDHH>_<figure_id>.<ext>` 与 `<out>/<站号>_<YYYYMMDDHH>_indices.json`（02 第 5 节）；站号/时次无法解析时用 `unknown` 与首行时间整点。
 4. stdout 打印摘要表（列为 分组 | 指标 | 值 | 单位 | 状态；涵盖 SB/ML/MU 的 CAPE/CIN/LCL/LI、稳定度与湿度指数、深层剪切、SRH、有效剪切、临界角；`unavailable`/`not_applicable` 的值显示 `—` 并在状态列标出）；`--json-stdout` 时改为打印 JSON（JSON 中数值一律 SI，`--wind-unit` 等显示选项不影响 JSON）。
 5. 退出 0。
