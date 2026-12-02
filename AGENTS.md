@@ -59,6 +59,7 @@
 | `stations_meta/` | 站表原始文件（vendored）：NOAA IGRAv2 站表；Wyoming 站点快照 `wyoming/wyoming-stations.json`（R2/M2 起，DEC-48） | 只读；更新须记录 sha256 |
 | `src/aircloumn_analyze/` | 源码包（R0 创建） | 见 03 |
 | `tests/` | 测试与视觉基线（R0 创建） | 见 04 |
+| `scripts/` | 开发脚本（不属于 CLI 子命令，不随包分发；R3/M2 起，DEC-52）：`verify/` 验证脚本（跨平台 `verify.py` 与 bash 薄封装 `verify.sh`）；`vendored/` 采集/刷新入库的第三方原始数据的脚本；说明见 `scripts/README.md` | 新脚本按类别归入子目录并在 `scripts/README.md` 登记；L0/L1 覆盖 |
 | `outputs/` | 运行产物 | 不入库 |
 
 ---
@@ -77,16 +78,16 @@
 
 ### 5.1 L0–L6 到本项目命令的映射
 
-以下 `$PY` 指 `~/anaconda3/envs/aircloumn-analyze-env/bin/python`。源码目录在 R0 的 M1 创建；在此之前相关层级标 `NOT_APPLICABLE`。
+`$PY` 指项目解释器（第 2 节识别）：Ubuntu 为 `~/anaconda3/envs/aircloumn-analyze-env/bin/python`；Windows 为 `<env>\python.exe`（`<env>` 以 `conda env list` 为准；两平台路径约定见 07 §2.1）。一键执行 L0–L5：两平台通用 `$PY scripts/verify/verify.py`，Ubuntu 亦可 `bash scripts/verify/verify.sh`（规划中，R3/M2 创建，DEC-52）。
 
 | 层级 | 命令 | 触发场景 |
 |---|---|---|
-| L0 | `$PY -m compileall -q src tests` | 任何 `.py` 变更 |
-| L1 | `$PY -m ruff check --no-fix src tests` | 任何 `.py` 变更 |
+| L0 | `$PY -m compileall -q src tests scripts` | 任何 `.py` 变更 |
+| L1 | `$PY -m ruff check --no-fix src tests scripts` | 任何 `.py` 变更 |
 | L2 | `$PY -m pyright` | 签名/接口/导入变化；提交前 |
 | L3-A | `$PY -m deptry src` | 依赖或 import 变化 |
 | L3-B | `$PY -m pip check` | 依赖或环境变化 |
-| L3-C | `$(dirname "$PY")/lint-imports`（即环境内的 `lint-imports` 可执行文件；**不得**用 `python -m importlinter.cli`——它只导入模块、不执行检查并以 0 退出，是假通过） | 分层/包结构变化 |
+| L3-C | 环境内的 `lint-imports` 可执行文件：Ubuntu `$(dirname "$PY")/lint-imports`；Windows `<env>\Scripts\lint-imports.exe`（venv 的 `python.exe` 与脚本同在 `Scripts\`）。**不得**用 `python -m importlinter.cli`——它只导入模块、不执行检查并以 0 退出，是假通过 | 分层/包结构变化 |
 | L4 | 独立进程逐个 `import` 核心模块；`$PY -m aircloumn_analyze --help` | 导入路径、包结构、启动流程变化 |
 | L5 | `$PY -m pytest -q`（增量：加相关路径） | 业务逻辑、算法、数据处理变化 |
 | L6 | `$PY -m aircloumn_analyze analyze docs/example_csv/2026113000-45004.csv --out outputs/smoke`（及 API/Web 的真实请求） | 入口、启动配置、依赖升级、发布前 |
@@ -162,7 +163,7 @@
 - 安装、升级、卸载任何 Python 包或系统软件；创建、替换、删除 conda 环境或修改其 Python 版本。
 - 修改依赖声明、锁文件、`environment.yml`、CI 配置；新增或调整静态检查规则。
 - 访问外部网络（包括 Wyoming、NOAA 等数据源）用于采集或写入数据；只读的公开资料查阅不在此列，但须在报告中说明。
-- `git commit`：文档阶段与 R0 每个任务/里程碑完成后的路径限定提交已获授权；`git push`、改写历史、修改 git 配置未获授权。
+- `git commit`：文档阶段、R0 与 R3 每个任务/里程碑完成后的路径限定提交已获授权（R3 于 2026-12-02 授权）；`git push`、改写历史、修改 git 配置未获授权。
 - 修改 `docs/standards/`、`docs/example_csv/`、`stations_meta/` 的内容。
 
 ---

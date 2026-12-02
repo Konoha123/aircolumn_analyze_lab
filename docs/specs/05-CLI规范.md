@@ -11,7 +11,7 @@
 
 ## 1. 入口与总体约定
 
-- 入口：`python -m aircloumn_analyze <子命令> [选项]`；控制台脚本 `aircloumn-analyze`（安装在环境 `aircloumn-analyze-env` 的 `bin/` 下，未加入 shell PATH 时需用完整路径或 `conda run`）。
+- 入口：`python -m aircloumn_analyze <子命令> [选项]`；控制台脚本 `aircloumn-analyze`（安装在环境 `aircloumn-analyze-env` 的脚本目录：Ubuntu `<env>/bin/aircloumn-analyze`，Windows `<env>\Scripts\aircloumn-analyze.exe`；路径约定见 07 §2.1。未加入 shell PATH 时需用完整路径或 `conda run`）。
 - 全局选项：`--version`（打印 `__version__`，退出 0）、`--help`、`--log-level {debug,info,warning,error}`（默认 `warning`，日志写 **stderr**）。
 - 结果（摘要或 JSON）写 **stdout**；日志、警告（`[warn] <code>: <message>`）与产物清单（`输出：<路径>`）写 **stderr**。非 TTY 下不输出颜色。
 - 未给出子命令视为用法错误（退出码 2）；`--help` / `--version` 退出 0。两条已知的第三方告警（DEC-30）在运行时被抑制，其余告警照常输出到 stderr。
