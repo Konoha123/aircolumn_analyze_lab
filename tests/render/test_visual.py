@@ -1,4 +1,4 @@
-"""视觉回归（04 第 8 节）：两样本 × 四图 × 默认显示配置，dpi=100，compare_images tol=1.0。"""
+"""视觉回归（04 第 8 节）：两样本 × 四图 × 默认显示配置，dpi=100，compare_images tol=1.0；基线按生成字体分目录（DEC-56）。"""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from matplotlib.testing.compare import compare_images, make_test_filename
 from aircloumn_analyze.core.analyze import analyze
 from aircloumn_analyze.core.result import FIGURE_IDS
 from aircloumn_analyze.render import figure_to_bytes, render_figure
-from aircloumn_analyze.render.style import DisplayConfig
+from aircloumn_analyze.render.style import DisplayConfig, resolve_font
 
 BASELINES = Path(__file__).resolve().parent / "baselines"
 DIFF_DIR = Path(__file__).resolve().parents[2] / "outputs" / "visual_diff"
@@ -20,8 +20,33 @@ TOLERANCE = 1.0
 FAILED_DIFF = "failed-diff"
 
 
+def font_tag(family: str) -> str:
+    """字体目录名：matplotlib 字体族名小写、空格换 `-`（04 第 8 节）。"""
+    return family.lower().replace(" ", "-")
+
+
 def _baseline_path(figure_id: str, station: str) -> Path:
-    return BASELINES / f"{figure_id}__{station}__zh__ms.png"
+    return BASELINES / font_tag(resolve_font().family) / f"{figure_id}__{station}__zh__ms.png"
+
+
+def test_font_tag() -> None:
+    assert font_tag("Noto Sans CJK SC") == "noto-sans-cjk-sc"
+    assert font_tag("Microsoft YaHei") == "microsoft-yahei"
+    assert font_tag("AR PL UMing CN") == "ar-pl-uming-cn"
+
+
+def test_baseline_path_follows_resolved_font(monkeypatch: pytest.MonkeyPatch) -> None:
+    """DEC-56：基线目录随 resolve_font() 的族名变化；每种字体各自比对，不跨字体。"""
+    import sys
+
+    from aircloumn_analyze.render.style import FontResolution
+
+    module = sys.modules[__name__]
+    monkeypatch.setattr(module, "resolve_font", lambda: FontResolution(family="Microsoft YaHei", cjk_available=True))
+    assert _baseline_path("skewt", "45004") == BASELINES / "microsoft-yahei" / "skewt__45004__zh__ms.png"
+    monkeypatch.setattr(module, "resolve_font", lambda: FontResolution(family="Noto Sans CJK SC", cjk_available=True))
+    assert _baseline_path("skewt", "45004").parent.name == "noto-sans-cjk-sc"
+    assert _baseline_path("skewt", "45004").exists()
 
 
 def publish_diff(actual: Path, target: Path) -> Path:
@@ -55,10 +80,10 @@ def test_visual_baseline(sample: str, figure_id: str, request, tmp_path: Path) -
     baseline = _baseline_path(figure_id, station)
     regenerate = request.config.getoption("--regenerate-baselines")
     if regenerate or not baseline.exists():
-        BASELINES.mkdir(parents=True, exist_ok=True)
+        baseline.parent.mkdir(parents=True, exist_ok=True)
         baseline.write_bytes(actual.read_bytes())
         if not regenerate:
-            pytest.fail(f"基线缺失，已生成 {baseline.name}；请人工目检后提交")
+            pytest.fail(f"基线缺失（字体目录 {baseline.parent.name}），已生成 {baseline.relative_to(BASELINES)}；请人工目检后提交")
         return
 
     if compare_images(str(baseline), str(actual), tol=TOLERANCE) is not None:
