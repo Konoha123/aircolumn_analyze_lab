@@ -28,7 +28,7 @@
 | Windows（PowerShell） | `$PY = "$env:USERPROFILE\anaconda3\envs\aircloumn-analyze-env\python.exe"` | `$PY -m …` |
 | Windows（cmd） | `set "PY=%USERPROFILE%\anaconda3\envs\aircloumn-analyze-env\python.exe"` | `%PY% -m …` |
 
-环境目录以 `conda env list` 的输出为准（Windows 上也可能是 `%USERPROFILE%\.conda\envs\…` 或 `%USERPROFILE%\miniconda3\envs\…`）。
+环境目录以 `conda env list` 的输出为准：Windows 上 Miniconda / Anaconda 可装在任意盘（实测机器为 `D:\Users\<用户>\miniconda3\envs\aircloumn-analyze-env`，见 `docs/specs/07` §2.3），上表的 `%USERPROFILE%\anaconda3\envs\…` 只是常见情形。
 
 ### 2. 克隆
 
@@ -82,18 +82,18 @@ $PY -m uvicorn aircloumn_analyze.api.app:app --port 8000
 
 | 步骤 | Ubuntu | Windows |
 |---|---|---|
-| 克隆与行尾设置 | 已验证（R3/M3：`core.autocrlf=true` 时 8 项 sha256 测试失败，按第 2 步恢复后通过） | 待核实（R3/M4） |
-| 创建环境 | 未实测（现有环境先于 R0 建立） | 未实测（用户环境为 conda + Python 3.15.2，口述） |
-| `pip install -e ".[dev]"` | 已验证（R0/M1；editable 状态经 `direct_url.json` 核对） | 待核实（用户此前用 `pip install -r requirements-lock.txt`，项目包的安装途径待核实） |
-| `verify.py` | 已验证（R3/M2：L0–L5 PASS） | 待核实 |
-| 命令行 `analyze` | 已验证（R3/M3 按本页命令执行） | 待核实 |
-| 命令行 `fetch` | 本页未执行（需访问 Wyoming，见 `docs/specs/05` §3） | 待核实 |
-| Web 启动 | 已验证（R3/M3：uvicorn 启动并访问 `/api/health`） | 服务可启动（用户口述）；按本页命令待核实 |
+| 克隆与行尾设置 | 已验证（R3/M3：`core.autocrlf=true` 时 8 项 sha256 测试失败，按第 2 步恢复后通过） | 已验证（R3/M4：`core.autocrlf=false`，vendored 文件为 LF，sha256 测试通过） |
+| 创建环境 | 未实测（现有环境先于 R0 建立） | 创建命令未回传（实测环境为 Miniconda、conda 25.11.1、Python 3.15.2） |
+| `pip install -e ".[dev]"` | 已验证（R0/M1；editable 状态经 `direct_url.json` 核对） | 已验证（R3/M4：editable，模块位于仓库 `src/`） |
+| `verify.py` | 已验证（R3/M2：L0–L5 PASS） | 已验证（R3/M4：L0–L4 PASS；L5 17 failed / 223 passed，失败项均为下方已知限制） |
+| 命令行 `analyze` | 已验证（R3/M3 按本页命令执行） | 未回传 |
+| 命令行 `fetch` | 本页未执行（需访问 Wyoming，见 `docs/specs/05` §3） | 未回传 |
+| Web 启动 | 已验证（R3/M3：uvicorn 启动并访问 `/api/health`） | 服务可启动（用户口述）；按本页命令未回传 |
 
 ### 已知限制（Windows；均已登记为后续任务，见 `docs/specs/08` DEC-51、RSK-14～17）
 
-- 图标题第二行（名义 / 施放 / 来源）与中文站名显示为方块：字体候选只列了 Ubuntu 字体（`docs/specs/07` §7）。
-- `pytest` 预期失败项：`test_console_script_and_module_entry`（控制台脚本在 Windows 是 `Scripts\aircloumn-analyze.exe`）、`test_render_and_export` 与 `test_visual_baseline`（字体）、`test_fixture_sha256`（行尾被改写时）。
+- 图标题第二行（名义 / 施放 / 来源）与中文站名显示为方块：字体候选只列了 Ubuntu 字体，而 Windows 自带的 Microsoft YaHei / SimHei / SimSun / DengXian 不在候选中（`docs/specs/07` §7）。
+- `pytest` 预期失败项（R3/M4 实测共 17 项）：`test_console_script_and_module_entry` 1 项（控制台脚本在 Windows 是 `Scripts\aircloumn-analyze.exe`，`FileNotFoundError`）；`test_render_and_export` 8 项（字形缺失告警）；`test_visual_baseline` 8 项（字体差异使图不一致，且测试把比对返回的消息当作差异图路径，报 `FileNotFoundError` 而非“基线不一致”）。`test_fixture_sha256` 仅在行尾被改写时失败。
 - 对目录执行 `analyze` 会抛异常而非以退出码 2 结束。
 
 完整选项见 `docs/specs/05-CLI规范.md`；HTTP 接口见 `docs/specs/06-API契约草案.md`；Web 页面说明见其第 2.6 节。
