@@ -159,8 +159,9 @@ def _load(args: argparse.Namespace) -> Sounding:
         )
     except FileNotFoundError as exc:
         raise UsageError(f"找不到文件 {args.csv}") from exc
-    except IsADirectoryError as exc:
-        raise UsageError(f"{args.csv} 是目录") from exc
+    except OSError as exc:
+        reason = "是目录" if Path(args.csv).is_dir() else f"无法读取（{exc.strerror or exc}）"
+        raise UsageError(f"{args.csv} {reason}") from exc
 
 
 def output_stem(sounding: Sounding) -> str:

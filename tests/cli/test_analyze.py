@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
+import sysconfig
 from pathlib import Path
 
 import pytest
@@ -114,10 +116,22 @@ def test_output_stem_fallbacks(tmp_path: Path, capsys) -> None:
     capsys.readouterr()
 
 
+def test_analyze_directory_is_usage_error(tmp_path: Path, capsys) -> None:
+    """传目录：退出 2 并提示“是目录”（Windows 对目录抛 PermissionError，按路径事实分类，DEC-58）。"""
+    assert main(["analyze", str(tmp_path), "--out", str(tmp_path / "o")]) == 2
+    assert f"{tmp_path} 是目录" in capsys.readouterr().err
+
+
+def _console_script(name: str) -> Path:
+    """环境内控制台脚本的路径：sysconfig 的 scripts 目录（Ubuntu `<env>/bin`，Windows `<env>\\Scripts`），Windows 带 `.exe`。"""
+    suffix = ".exe" if os.name == "nt" else ""
+    return Path(sysconfig.get_path("scripts")) / f"{name}{suffix}"
+
+
 def test_console_script_and_module_entry() -> None:
     module = subprocess.run([sys.executable, "-m", "aircloumn_analyze", "--version"], capture_output=True, text=True, check=False)
     assert module.returncode == 0 and module.stdout.strip() == f"aircloumn-analyze {__version__}"
-    script = subprocess.run([str(Path(sys.executable).with_name("aircloumn-analyze")), "--version"], capture_output=True, text=True, check=False)
+    script = subprocess.run([str(_console_script("aircloumn-analyze")), "--version"], capture_output=True, text=True, check=False)
     assert script.returncode == 0 and script.stdout.strip() == f"aircloumn-analyze {__version__}"
 
 
