@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.png -text
+stations_meta/** -text
+docs/example_csv/** -text
+docs/reference_values/** -text

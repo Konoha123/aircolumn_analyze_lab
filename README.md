@@ -37,13 +37,7 @@ git clone <仓库地址>
 cd aircloumn-analyze
 ```
 
-**Windows 用户在克隆前先关闭行尾自动转换**（临时指引，直至 `.gitattributes` 修复落地，见 `docs/specs/08` DEC-53）：Git for Windows 默认 `core.autocrlf=true`，检出时会把 `docs/example_csv/`、`stations_meta/` 等文本文件改成 CRLF，`test_fixture_sha256` 随之失败。
-
-```bat
-git config --global core.autocrlf false
-```
-
-已经用默认设置克隆过的仓库：执行 `git config core.autocrlf false` 后**重新克隆**最简单；就地修复用 `git rm --cached -r . && git reset --hard`（会丢弃未提交的改动）。
+行尾由仓库根目录的 `.gitattributes` 固定：文本文件一律 LF，`stations_meta/`、`docs/example_csv/`、`docs/reference_values/` 的原件与 PNG 不做任何转换。任何平台都**无需**设置 `core.autocrlf`；Git for Windows 的默认值 `true` 不会改写工作树，`test_fixture_sha256` 与登记的 sha256 保持一致（`docs/specs/07` §5）。
 
 ### 3. 创建环境并安装
 
@@ -82,19 +76,18 @@ $PY -m uvicorn aircloumn_analyze.api.app:app --port 8000
 
 | 步骤 | Ubuntu | Windows |
 |---|---|---|
-| 克隆与行尾设置 | 已验证（R3/M3：`core.autocrlf=true` 时 8 项 sha256 测试失败，按第 2 步恢复后通过） | 已验证（R3/M4：`core.autocrlf=false`，vendored 文件为 LF，sha256 测试通过） |
+| 克隆与行尾 | 已验证（R3/M3 复现 `core.autocrlf=true` 时 8 项 sha256 失败；R4/M5 以 `.gitattributes` 根治，临时克隆 + `core.autocrlf=true` 复验通过） | 已验证（R3/M4：vendored 文件为 LF，sha256 测试通过；R4/M5 起无需任何 git 设置） |
 | 创建环境 | 未实测（现有环境先于 R0 建立） | 创建命令未回传（实测环境为 Miniconda、conda 25.11.1、Python 3.15.2） |
 | `pip install -e ".[dev]"` | 已验证（R0/M1；editable 状态经 `direct_url.json` 核对） | 已验证（R3/M4：editable，模块位于仓库 `src/`） |
-| `verify.py` | 已验证（R3/M2：L0–L5 PASS） | 已验证（R3/M4：L0–L4 PASS；L5 17 failed / 223 passed，失败项均为下方已知限制） |
+| `verify.py` | 已验证（R4/M4：L0–L5 PASS） | 已验证（R3/M4：L0–L4 PASS；L5 17 failed / 223 passed，失败项已在 R4/M2–M3 修复，复测待 R4/M6） |
 | 命令行 `analyze` | 已验证（R3/M3 按本页命令执行） | 未回传 |
 | 命令行 `fetch` | 本页未执行（需访问 Wyoming，见 `docs/specs/05` §3） | 未回传 |
 | Web 启动 | 已验证（R3/M3：uvicorn 启动并访问 `/api/health`） | 服务可启动（用户口述）；按本页命令未回传 |
 
-### 已知限制（Windows；均已登记为后续任务，见 `docs/specs/08` DEC-51、RSK-14～17）
+### 已知限制（Windows；见 `docs/specs/08` DEC-54～58）
 
-- 图标题第二行（名义 / 施放 / 来源）与中文站名显示为方块：字体候选只列了 Ubuntu 字体，而 Windows 自带的 Microsoft YaHei / SimHei / SimSun / DengXian 不在候选中（`docs/specs/07` §7）。
-- `pytest` 预期失败项（R3/M4 实测共 17 项）：`test_console_script_and_module_entry` 1 项（控制台脚本在 Windows 是 `Scripts\aircloumn-analyze.exe`，`FileNotFoundError`）；`test_render_and_export` 8 项（字形缺失告警）；`test_visual_baseline` 8 项（字体差异使图不一致，且测试把比对返回的消息当作差异图路径，报 `FileNotFoundError` 而非“基线不一致”）。`test_fixture_sha256` 仅在行尾被改写时失败。
-- 对目录执行 `analyze` 会抛异常而非以退出码 2 结束。
+- R3/M4 实测的 17 项 `pytest` 失败已在 R4/M2–M3 修复（控制台脚本定位、图标题回退与跨平台字体候选、视觉测试的差异图路径），Windows 侧复测待 R4/M6。
+- 视觉基线按生成字体分目录：Microsoft YaHei 的基线由 Windows 生成并目检后在 R4/M6 入库；入库前 `test_visual_baseline` 8 项在该字体目录下报“基线缺失”。
 
 完整选项见 `docs/specs/05-CLI规范.md`；HTTP 接口见 `docs/specs/06-API契约草案.md`；Web 页面说明见其第 2.6 节。
 
