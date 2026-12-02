@@ -32,7 +32,7 @@ from aircloumn_analyze.io.sources.wyoming import (
 EXIT_OK = 0
 EXIT_USAGE = 2
 EXIT_SOURCE = 3
-DEFAULT_OUT = Path(__file__).resolve().parents[1] / "stations_meta" / "wyoming" / "wyoming-stations.json"
+DEFAULT_OUT = Path(__file__).resolve().parents[2] / "stations_meta" / "wyoming" / "wyoming-stations.json"
 DATETIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 
 

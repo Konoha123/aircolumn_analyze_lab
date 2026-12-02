@@ -20,6 +20,8 @@ docs/
 
 `stations_meta/` 位于仓库根目录（vendored 的站表原始文件，只读：NOAA IGRAv2 站表 `noaa_igra_v2/`；Wyoming 站点快照 `wyoming/wyoming-stations.json`，R2/M2 采集），其格式在 `specs/01` 中说明。
 
+`scripts/` 同样位于仓库根目录（开发脚本，不随包分发；R3/M2 起按类别分为 `verify/` 验证脚本与 `vendored/` 入库数据的采集/刷新脚本），用途与运行方式见 `../scripts/README.md`。
+
 ## 2. 各类文档的用途与查阅时机
 
 | 文档 | 回答的问题 | 什么时候读 |

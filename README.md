@@ -14,7 +14,7 @@
 ```bash
 PY=~/anaconda3/envs/aircloumn-analyze-env/bin/python
 $PY -m pip install -e ".[dev]"            # 环境：conda 环境 aircloumn-analyze-env（Python 3.15），见 docs/specs/07
-bash scripts/verify.sh                    # L0–L5 验证
+bash scripts/verify/verify.sh             # L0–L5 验证（两平台通用入口：$PY scripts/verify/verify.py）
 
 # 命令行：离线分析 / 在线拉取
 $PY -m aircloumn_analyze analyze docs/example_csv/2026113000-48839.csv --out outputs/smoke

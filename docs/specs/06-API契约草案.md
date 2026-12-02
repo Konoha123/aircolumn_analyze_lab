@@ -128,7 +128,7 @@
 - `200` 原始 Wyoming JSON 字节（`application/json`；`Content-Disposition: attachment; filename="wyoming-stations.json"`；`Cache-Control: no-store`），与快照文件同格式，供用户下载后按 01 §4.5 重新登记。与 check 共用同一份原始字节缓存：先 check 后 live 只产生 1 次上游请求。
 - 错误：同 check（无 `snapshot_not_found`：不依赖快照文件）。
 
-更新流程（人工，DEC-49）：下载或运行 `scripts/capture_wyoming_stations.py` → 覆盖 `stations_meta/wyoming/wyoming-stations.json` → 回填 01 §4.5 与 `tests/test_fixtures_integrity.py` 的 sha256/站数 → 提交。
+更新流程（人工，DEC-49）：下载或运行 `scripts/vendored/capture_wyoming_stations.py` → 覆盖 `stations_meta/wyoming/wyoming-stations.json` → 回填 01 §4.5 与 `tests/test_fixtures_integrity.py` 的 sha256/站数 → 提交。
 
 ---
 

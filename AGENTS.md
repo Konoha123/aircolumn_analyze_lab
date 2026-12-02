@@ -78,7 +78,7 @@
 
 ### 5.1 L0–L6 到本项目命令的映射
 
-`$PY` 指项目解释器（第 2 节识别）：Ubuntu 为 `~/anaconda3/envs/aircloumn-analyze-env/bin/python`；Windows 为 `<env>\python.exe`（`<env>` 以 `conda env list` 为准；两平台路径约定见 07 §2.1）。一键执行 L0–L5：两平台通用 `$PY scripts/verify/verify.py`，Ubuntu 亦可 `bash scripts/verify/verify.sh`（规划中，R3/M2 创建，DEC-52）。
+`$PY` 指项目解释器（第 2 节识别）：Ubuntu 为 `~/anaconda3/envs/aircloumn-analyze-env/bin/python`；Windows 为 `<env>\python.exe`（`<env>` 以 `conda env list` 为准；两平台路径约定见 07 §2.1）。一键执行 L0–L5：两平台通用 `$PY scripts/verify/verify.py`，Ubuntu 亦可 `bash scripts/verify/verify.sh`（DEC-52）。
 
 | 层级 | 命令 | 触发场景 |
 |---|---|---|
