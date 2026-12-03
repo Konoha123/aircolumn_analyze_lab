@@ -79,15 +79,15 @@ $PY -m uvicorn aircloumn_analyze.api.app:app --port 8000
 | 克隆与行尾 | 已验证（R3/M3 复现 `core.autocrlf=true` 时 8 项 sha256 失败；R4/M5 以 `.gitattributes` 根治，临时克隆 + `core.autocrlf=true` 复验通过） | 已验证（R3/M4：vendored 文件为 LF，sha256 测试通过；R4/M5 起无需任何 git 设置） |
 | 创建环境 | 未实测（现有环境先于 R0 建立） | 创建命令未回传（实测环境为 Miniconda、conda 25.11.1、Python 3.15.2） |
 | `pip install -e ".[dev]"` | 已验证（R0/M1；editable 状态经 `direct_url.json` 核对） | 已验证（R3/M4：editable，模块位于仓库 `src/`） |
-| `verify.py` | 已验证（R4/M4：L0–L5 PASS） | 已验证（R3/M4：L0–L4 PASS；L5 17 failed / 223 passed，失败项已在 R4/M2–M3 修复，复测待 R4/M6） |
+| `verify.py` | 已验证（R4/M4：L0–L5 PASS） | 已验证（R4/M6：L0–L4 PASS；L5 242 passed，另 8 项为 Microsoft YaHei 基线入库前的“基线缺失”，入库后预期 250 passed） |
 | 命令行 `analyze` | 已验证（R3/M3 按本页命令执行） | 未回传 |
 | 命令行 `fetch` | 本页未执行（需访问 Wyoming，见 `docs/specs/05` §3） | 未回传 |
 | Web 启动 | 已验证（R3/M3：uvicorn 启动并访问 `/api/health`） | 服务可启动（用户口述）；按本页命令未回传 |
 
-### 已知限制（Windows；见 `docs/specs/08` DEC-54～58）
+### Windows 的剩余事项
 
-- R3/M4 实测的 17 项 `pytest` 失败已在 R4/M2–M3 修复（控制台脚本定位、图标题回退与跨平台字体候选、视觉测试的差异图路径），Windows 侧复测待 R4/M6。
-- 视觉基线按生成字体分目录：Microsoft YaHei 的基线由 Windows 生成并目检后在 R4/M6 入库；入库前 `test_visual_baseline` 8 项在该字体目录下报“基线缺失”。
+- R3/M4 实测的 17 项 `pytest` 失败已在 R4/M2–M3 修复，并经 Windows 复测确认（R4/M6）；Microsoft YaHei 的视觉基线已入库（`tests/render/baselines/microsoft-yahei/`），Ubuntu 与 Windows 各按本机字体比对。
+- 待补：Windows 上按本页第 5 步执行 `analyze` / `fetch` / uvicorn 的结果尚未回传。
 
 完整选项见 `docs/specs/05-CLI规范.md`；HTTP 接口见 `docs/specs/06-API契约草案.md`；Web 页面说明见其第 2.6 节。
 
