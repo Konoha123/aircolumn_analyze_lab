@@ -115,11 +115,11 @@ def write_outputs(
     figure_ids: list[str] | None,
     write_json: bool,
 ) -> list[Path]:
-    """按 02 第 5 节命名写入产物；返回写入的路径。"""
+    """按 02 第 5 节命名写入产物；返回写入的路径。`figure_ids` 为 `None` 表示全部图，`[]` 表示不出图（DEC-59）；重复的 figure_id 去重保序。"""
     stem = output_stem(sounding)
     written: list[Path] = []
     out_dir.mkdir(parents=True, exist_ok=True)
-    for figure_id in dict.fromkeys(figure_ids or FIGURE_IDS):
+    for figure_id in dict.fromkeys(FIGURE_IDS if figure_ids is None else figure_ids):
         fig = render_figure(figure_id, sounding, result, display)
         try:
             target = out_dir / f"{stem}_{figure_id}.{display.figure_format}"
@@ -220,7 +220,7 @@ def run_analyze(args: argparse.Namespace) -> int:
 
     written: list[Path] = []
     if not (args.no_figures and args.no_json):
-        written = write_outputs(sounding, result, display, Path(args.out), None if args.no_figures else args.figure, not args.no_json)
+        written = write_outputs(sounding, result, display, Path(args.out), [] if args.no_figures else args.figure, not args.no_json)
     if args.json_stdout:
         sys.stdout.write(result.to_json() + "\n")
     else:

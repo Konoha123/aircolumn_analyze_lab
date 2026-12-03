@@ -70,7 +70,7 @@ def test_fetch_analyze_uses_wyoming_source(tmp_path: Path, online, capsys) -> No
         "lat": 22.3119, "lon": 114.1728,
         "nominal_time_utc": "2026-11-30T00:00:00Z", "launch_time_utc": "2026-11-29T23:20:11Z",
     }
-    assert (tmp_path / "out" / "45004_2026113000_indices.json").exists()
+    assert sorted(path.name for path in (tmp_path / "out").iterdir()) == ["45004_2026113000_indices.json"]
     paths = [r.url.path for r in online]
     assert paths.count("/wsgi/sounding") == 1 and paths.count("/cgi-bin/sounding_json") == 0
 

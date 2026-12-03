@@ -99,7 +99,7 @@ def run_fetch(args: argparse.Namespace) -> int:
         print(f"[warn] {warning.code}: {warning.message}", file=sys.stderr)
     written: list[Path] = []
     if not (args.no_figures and args.no_json):
-        written = write_outputs(sounding, result, display, Path(args.out_dir), None if args.no_figures else args.figure, not args.no_json)
+        written = write_outputs(sounding, result, display, Path(args.out_dir), [] if args.no_figures else args.figure, not args.no_json)
     if args.json_stdout:
         sys.stdout.write(result.to_json() + "\n")
     else:

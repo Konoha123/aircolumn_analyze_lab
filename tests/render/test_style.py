@@ -10,7 +10,7 @@ import pytest
 
 from aircloumn_analyze.core.analyze import analyze
 from aircloumn_analyze.core.result import ok, unavailable
-from aircloumn_analyze.render import format as fmt
+from aircloumn_analyze.render import format as fmt, style
 from aircloumn_analyze.render.common import barb_levels, build_title, effective_language, parcel_profile_celsius, with_font_warning
 from aircloumn_analyze.render.style import (
     BARB_PRESETS,
@@ -97,7 +97,7 @@ def test_build_title_falls_back_to_english_without_cjk_font(force_font, sounding
     assert effective_language(DisplayConfig()) == "en"
     assert build_title(sounding_48839, DisplayConfig(), "T") == "T · 48839 BACH LONG VI (RADIOSONDE)\nnominal 2026-11-30 00:00 UTC · launch 2026-11-29 23:46 UTC · src upload"
     assert build_title(sounding_48839, DisplayConfig(), label(effective_language(DisplayConfig()), "skewt_title")).startswith("Skew-T log-P · 48839")
-    force_font("Microsoft YaHei", True)
+    force_font(style.resolve_font().family, True)
     assert effective_language(DisplayConfig()) == "zh"
     assert "名义" in build_title(sounding_48839, DisplayConfig(), "T")
 
@@ -105,7 +105,7 @@ def test_build_title_falls_back_to_english_without_cjk_font(force_font, sounding
 def test_with_font_warning(force_font, sounding_48839) -> None:
     """DEC-55：无 CJK 字体且 lang=zh 时追加 cjk_font_missing；其余情形原样返回；重复调用不叠加。"""
     result = analyze(sounding_48839)
-    force_font("Noto Sans CJK SC", True)
+    force_font(style.resolve_font().family, True)
     assert with_font_warning(result, DisplayConfig()) is result
     force_font("DejaVu Sans", False)
     assert with_font_warning(result, DisplayConfig(lang="en")) is result

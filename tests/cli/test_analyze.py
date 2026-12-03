@@ -12,8 +12,12 @@ from pathlib import Path
 import pytest
 
 from aircloumn_analyze import __version__
+from aircloumn_analyze.cli.commands.analyze import write_outputs
 from aircloumn_analyze.cli.main import main
+from aircloumn_analyze.core.analyze import analyze
 from aircloumn_analyze.core.result import FIGURE_IDS, SCHEMA_VERSION
+from aircloumn_analyze.render import style
+from aircloumn_analyze.render.style import DisplayConfig
 from tests.conftest import SAMPLE_DIR
 from tests._synthetic import read_rows, to_csv
 
@@ -52,8 +56,22 @@ def test_analyze_json_stdout_and_no_figures(tmp_path: Path, capsys) -> None:
     captured = capsys.readouterr()
     data = json.loads(captured.out)
     assert data["schema_version"] == SCHEMA_VERSION
-    assert (tmp_path / "j" / f"{STEM}_indices.json").exists()
+    assert sorted(path.name for path in (tmp_path / "j").iterdir()) == [f"{STEM}_indices.json"]
+    assert captured.err.count("输出：") == 1
     assert "CAPE SB" not in captured.out
+
+
+def test_write_outputs_figure_ids_semantics(sounding_48839, tmp_path: Path) -> None:
+    """DEC-59：figure_ids 为 None 表示全部图，[] 表示不出图；重复的 figure_id 去重保序。"""
+    result = analyze(sounding_48839)
+    display = DisplayConfig(dpi=72)
+    none = write_outputs(sounding_48839, result, display, tmp_path / "none", None, True)
+    empty = write_outputs(sounding_48839, result, display, tmp_path / "empty", [], True)
+    listed = write_outputs(sounding_48839, result, display, tmp_path / "listed", ["skewt", "skewt", "hodograph"], False)
+    assert [path.name for path in none] == [f"{STEM}_{figure_id}.png" for figure_id in FIGURE_IDS] + [f"{STEM}_indices.json"]
+    assert [path.name for path in empty] == [f"{STEM}_indices.json"]
+    assert [path.name for path in listed] == [f"{STEM}_skewt.png", f"{STEM}_hodograph.png"]
+    assert sorted(path.name for path in (tmp_path / "empty").iterdir()) == [f"{STEM}_indices.json"]
 
 
 def test_analyze_display_and_analysis_options(tmp_path: Path, capsys) -> None:
@@ -126,7 +144,7 @@ def test_analyze_warns_when_cjk_font_missing(force_font, tmp_path: Path, capsys)
     assert main(["analyze", str(SAMPLE), "--out", str(tmp_path / "e"), "--no-figures", "--json-stdout", "--lang", "en"]) == 0
     captured = capsys.readouterr()
     assert "cjk_font_missing" not in captured.err + captured.out
-    force_font("Noto Sans CJK SC", True)
+    force_font(style.resolve_font().family, True)
     assert main(["analyze", str(SAMPLE), "--out", str(tmp_path / "z"), "--no-figures", "--json-stdout"]) == 0
     captured = capsys.readouterr()
     assert "cjk_font_missing" not in captured.err + captured.out

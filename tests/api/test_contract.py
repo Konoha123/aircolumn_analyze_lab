@@ -16,6 +16,7 @@ from aircloumn_analyze import __version__
 from aircloumn_analyze.api.app import create_app
 from aircloumn_analyze.api.options import OptionError, parse_request_options
 from aircloumn_analyze.io.sources.wyoming import WyomingClient
+from aircloumn_analyze.render import style
 from tests.conftest import REFERENCE_DIR, SAMPLE_DIR
 from tests._synthetic import read_rows, to_csv
 
@@ -95,7 +96,7 @@ def test_upload_warns_when_cjk_font_missing(client: TestClient, force_font) -> N
     force_font("DejaVu Sans", False)
     assert "cjk_font_missing" in codes(client.post("/api/analyze", files={"file": ("a.csv", CSV_48839)}).json())
     assert "cjk_font_missing" not in codes(client.post("/api/analyze", files={"file": ("a.csv", CSV_48839)}, data={"lang": "en"}).json())
-    force_font("Microsoft YaHei", True)
+    force_font(style.resolve_font().family, True)
     assert "cjk_font_missing" not in codes(client.post("/api/analyze", files={"file": ("a.csv", CSV_48839)}).json())
 
 
